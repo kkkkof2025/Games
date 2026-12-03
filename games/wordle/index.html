@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>猜词系列</title>
+  <style>
+    :root { --bg: #121213; --fg: #fff; --correct: #538d4e; --present: #b59f3b; --absent: #3a3a3c; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .container { text-align: center; }
+    h1 { margin: 0 0 20px; }
+    .controls { margin: 15px 0; }
+    button { padding: 8px 16px; margin: 5px; font-size: 14px; cursor: pointer; background: #538d4e; color: white; border: none; border-radius: 6px; }
+    .version-btn { background: #3a3a3c; }
+    .version-btn.active { background: #538d4e; }
+    #board { display: inline-grid; grid-template-columns: repeat(5, 50px); gap: 5px; margin: 20px 0; }
+    .cell { width: 50px; height: 50px; background: #121213; border: 2px solid #3a3a3c; font-size: 24px; font-weight: bold; display: flex; align-items: center; justify-content: center; text-transform: uppercase; }
+    .cell.correct { background: var(--correct); border-color: var(--correct); }
+    .cell.present { background: var(--present); border-color: var(--present); }
+    .cell.absent { background: var(--absent); border-color: var(--absent); }
+    .keyboard { margin: 20px 0; }
+    .keyboard button { width: 36px; height: 50px; margin: 2px; font-size: 14px; background: #818384; }
+    .keyboard button.correct { background: var(--correct); }
+    .keyboard button.present { background: var(--present); }
+    .keyboard button.absent { background: var(--absent); opacity: 0.5; }
+    #message { font-size: 18px; margin: 10px 0; min-height: 24px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 猜词系列</h1>
+    <div class="controls">
+      <button class="version-btn active" onclick="loadVersion(1)">V1: 英文5字母</button>
+      <button class="version-btn" onclick="loadVersion(2)">V2: 中文成语</button>
+      <button onclick="initGame()">新游戏</button>
+    </div>
+    <div id="board"></div>
+    <div id="message"></div>
+    <div class="keyboard" id="keyboard"></div>
+  </div>
+  <script src="js/wordle.js"></script>
+</body>
+</html>
