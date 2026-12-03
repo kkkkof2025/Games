@@ -1,34 +1,22 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>色彩位移</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#000;color:#fff;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
-#top-bar{display:flex;gap:12px;align-items:center;padding:10px;flex-wrap:wrap;justify-content:center}
-.btn{padding:6px 14px;border:2px solid #444;background:transparent;color:#aaa;border-radius:6px;cursor:pointer;font-size:14px}
-.btn.active{border-color:#fff;color:#fff}
-canvas{display:block;margin-top:4px;border:2px solid #333;border-radius:4px}
-#overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);z-index:10}
-#overlay.hidden{display:none}
-#overlay h1{font-size:28px;color:#fff;margin-bottom:10px}
-#overlay p{color:#aaa;margin:6px 0;text-align:center;max-width:400px;font-size:15px}
-</style>
-</head>
-<body>
-<div id="top-bar">
-  <button class="btn active" id="btn-v1" onclick="switchVer(1)">V1 镜像模式</button>
-  <button class="btn" id="btn-v2" onclick="switchVer(2)">V2 彩虹模式</button>
-  <span style="margin-left:20px;color:#aaa">分数: <b id="score">0</b> | 生命: <b id="lives">3</b> | 最高: <b id="best">0</b></span>
-</div>
-<canvas id="gc" width="400" height="600"></canvas>
-<div id="overlay">
-  <h1>🌈 色彩位移</h1>
-  <p>按空格键切换颜色<br>穿过颜色相同的障碍门<br>颜色不匹配则扣命</p>
-  <p style="color:#ffd700;margin-top:8px">← → 移动 | 空格 换色 | Enter 开始</p>
-</div>
-<script src="js/game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>色彩位移</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #10b981;background:transparent;color:#10b981;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>🧠 色彩位移</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#10b981',ICON='🧠',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;init();}
+var emo=['🎈','🍎','🌟','🎲','🧩','🎨','⚽','🎵'];var cards=[],open=[],score=0,left=45,timer=null;
+function init(){cards=emo.concat(emo).sort(function(){return Math.random()-.5});open=[];score=0;left=45;render();clearInterval(timer);timer=setInterval(function(){left--;if(left<=0){clearInterval(timer);MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}else render();},1000);}
+function render(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('配对 '+score+'  剩余 '+left+'s',12,28);cards.forEach(function(c,i){var x=18+(i%4)*82,y=46+Math.floor(i/4)*82;var show=open.indexOf(i)>=0||open.some(function(j){return cards[j]===c&&j<i&&open.indexOf(j)>=0});ctx.fillStyle=show?'#1e293b':COLOR;ctx.fillRect(x,y,72,72);ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(show?c:'?',x+36,y+48);});}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;var i=Math.floor((y-46)/82)*4+Math.floor((x-18)/82);if(i<0||i>=16||open.indexOf(i)>=0)return;open.push(i);if(open.length===2){if(cards[open[0]]===cards[open[1]])score+=10;open=[];}render();});
+restart();
+</script></body></html>

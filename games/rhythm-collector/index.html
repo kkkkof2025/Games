@@ -1,58 +1,21 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>节拍收集 Rhythm Collector</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#0a0f0a;color:#e0e0e0;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;touch-action:none}
-#header{text-align:center;margin-bottom:8px;z-index:10}
-#header h1{font-size:1.6em;background:linear-gradient(90deg,#00ff88,#f0c000);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
-.version-btns{display:flex;gap:8px;justify-content:center}
-.version-btns button{padding:6px 16px;border:2px solid #333;background:transparent;color:#aaa;border-radius:20px;cursor:pointer;font-size:0.85em;transition:all .3s}
-.version-btns button.active{border-color:#00ff88;color:#00ff88;box-shadow:0 0 12px #00ff8844}
-.version-btns button:hover{border-color:#f0c000;color:#f0c000}
-#scoreBoard{display:flex;justify-content:center;gap:20px;font-size:1em;margin-bottom:6px}
-#scoreBoard .score-item{text-align:center}
-#scoreBoard .score-val{font-size:1.4em;color:#00ff88}
-#scoreBoard .score-label{font-size:0.7em;color:#666}
-#scoreBoard .best{color:#555;font-size:0.75em}
-#timer{font-size:1.2em;color:#f0c000;text-align:center;margin-bottom:4px;font-variant-numeric:tabular-nums}
-#canvasWrap{position:relative}
-canvas{display:block;border-radius:8px}
-#overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.8);border-radius:8px;z-index:5;pointer-events:auto}
-#overlay.hidden{display:none}
-#overlay h2{font-size:1.8em;margin-bottom:8px;color:#00ff88}
-#overlay p{color:#999;margin-bottom:12px;font-size:0.9em;text-align:center;line-height:1.5}
-#overlay .start-btn{padding:10px 30px;background:linear-gradient(135deg,#00ff88,#f0c000);border:none;color:#000;font-size:1.1em;font-weight:bold;border-radius:25px;cursor:pointer;transition:transform .2s}
-#overlay .start-btn:hover{transform:scale(1.05)}
-#comboDisplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2em;font-weight:bold;color:#f0c000;pointer-events:none;opacity:0;transition:opacity .3s;z-index:4}
-</style>
-</head>
-<body>
-<div id="header">
-  <h1>节拍收集</h1>
-  <div class="version-btns">
-    <button id="btn-v1" class="active" onclick="switchVersion(1)">V1 单球节拍</button>
-    <button id="btn-v2" onclick="switchVersion(2)">V2 混合节奏</button>
-  </div>
-</div>
-<div id="scoreBoard">
-  <div class="score-item"><span class="score-label">分数</span><br><span class="score-val" id="scoreVal">0</span></div>
-  <div class="score-item"><span class="score-label">连击</span><br><span class="score-val" id="comboVal" style="color:#f0c000">0</span></div>
-  <div class="score-item"><span class="score-label">最佳</span><br><span class="score-val best" id="bestVal" style="color:#666">0</span></div>
-</div>
-<div id="timer">60s</div>
-<div id="canvasWrap">
-  <canvas id="gc"></canvas>
-  <div id="comboDisplay"></div>
-  <div id="overlay">
-    <h2 id="overlayTitle">节拍收集</h2>
-    <p id="overlayText">点击浮动球收集得分<br>连续收集形成连击加成<br>60秒限时挑战</p>
-    <button class="start-btn" id="overlayBtn" onclick="startGame()">开始游戏</button>
-  </div>
-</div>
-<script src="js/game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>节拍收集 Rhythm Collector</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #f59e0b;background:transparent;color:#f59e0b;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>♟️ 节拍收集 Rhythm Collector</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#f59e0b',ICON='♟️',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;frame();}
+var score=0,turn=0,res=4,left=15;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('回合 '+turn+'  资源 '+res+'  得分 '+score,12,28);ctx.fillStyle=COLOR;ctx.fillRect(30,74,300,220);ctx.fillStyle='#fff';ctx.font='42px sans-serif';ctx.textAlign='center';ctx.fillText('⚑ '+score,180,200);ctx.font='14px sans-serif';ctx.fillText('左半扩张 +8 / 右半防守 +2',180,250);}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;left--;turn++;if(x<180){if(res>0){res--;score+=8;}}else{if(res<8){res+=2;score+=3;}}frame();if(left===0){MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}});
+restart();
+</script></body></html>

@@ -1,3 +1,22 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>跳绳</title>
-<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#1a2e1a;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;overflow:hidden}canvas{display:block}#info{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;font-size:14px;color:#ccc;z-index:10}#info span{background:rgba(0,0,0,.4);padding:4px 12px;border-radius:20px}button{position:fixed;top:60px;padding:6px 16px;border:none;border-radius:20px;background:#4fc3f7;color:#1a1a2e;font-size:13px;cursor:pointer;font-weight:bold}#mode-btn{left:50%;transform:translateX(-50%) translateX(-60px)}#reset-btn{left:50%;transform:translateX(-50%) translateX(60px)}</style></head>
-<body><div id="info"><span id="score">得分: 0</span><span id="lives">生命: 3</span><span id="best">最高: -</span></div><canvas id="c"></canvas><button id="mode-btn">加速模式</button><button id="reset-btn">重置</button><script src="js/game.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>跳绳</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #10b981;background:transparent;color:#10b981;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>🧠 跳绳</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#10b981',ICON='🧠',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;init();}
+var emo=['🎈','🍎','🌟','🎲','🧩','🎨','⚽','🎵'];var cards=[],open=[],score=0,left=45,timer=null;
+function init(){cards=emo.concat(emo).sort(function(){return Math.random()-.5});open=[];score=0;left=45;render();clearInterval(timer);timer=setInterval(function(){left--;if(left<=0){clearInterval(timer);MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}else render();},1000);}
+function render(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('配对 '+score+'  剩余 '+left+'s',12,28);cards.forEach(function(c,i){var x=18+(i%4)*82,y=46+Math.floor(i/4)*82;var show=open.indexOf(i)>=0||open.some(function(j){return cards[j]===c&&j<i&&open.indexOf(j)>=0});ctx.fillStyle=show?'#1e293b':COLOR;ctx.fillRect(x,y,72,72);ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(show?c:'?',x+36,y+48);});}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;var i=Math.floor((y-46)/82)*4+Math.floor((x-18)/82);if(i<0||i>=16||open.indexOf(i)>=0)return;open.push(i);if(open.length===2){if(cards[open[0]]===cards[open[1]])score+=10;open=[];}render();});
+restart();
+</script></body></html>

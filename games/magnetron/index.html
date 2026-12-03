@@ -1,46 +1,21 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>磁力陷阱 - Magnetron</title>
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<div id="startScreen">
-  <h1>🧲 磁力陷阱 Magnetron</h1>
-  <p class="subtitle">控制磁极吸引排斥，躲避陷阱</p>
-  <div class="mode-select">
-    <h2>选择模式</h2>
-    <button class="mode-btn" onclick="startGame(1)">🔄 V1 吸引模式</button>
-    <button class="mode-btn" onclick="startGame(2)">⚡ V2 排斥模式</button>
-  </div>
-  <div class="controls">
-    <h3>操作说明</h3>
-    <p>← → 切换磁极 | 空格 切换吸引/排斥 | 躲避红球</p>
-  </div>
-  <div class="best-score" id="bestDisplay">最高分: 0</div>
-</div>
-
-<div id="gameScreen" style="display:none;">
-  <div id="hud">
-    <span>分数: <b id="scoreDisplay">0</b></span>
-    <span>模式: <b id="modeDisplay">吸引</b></span>
-    <span>波次: <b id="levelDisplay">1</b></span>
-    <span>最高分: <b id="topDisplay">0</b></span>
-  </div>
-  <canvas id="gameCanvas" width="480" height="640"></canvas>
-  <div id="overlay" style="display:none;"></div>
-  <div id="controlsHint">← → 移动 | 空格 切换模式 | ESC 暂停</div>
-</div>
-
-<div id="endScreen" style="display:none;">
-  <h1 id="endTitle">游戏结束</h1>
-  <p>最终得分: <b id="finalScore">0</b></p>
-  <p>最高分: <b id="finalBest">0</b></p>
-  <button onclick="backToMenu()">返回主菜单</button>
-</div>
-
-<script src="js/game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>磁力陷阱 - Magnetron</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #f59e0b;background:transparent;color:#f59e0b;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>♟️ 磁力陷阱 - Magnetron</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#f59e0b',ICON='♟️',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;frame();}
+var score=0,turn=0,res=4,left=15;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('回合 '+turn+'  资源 '+res+'  得分 '+score,12,28);ctx.fillStyle=COLOR;ctx.fillRect(30,74,300,220);ctx.fillStyle='#fff';ctx.font='42px sans-serif';ctx.textAlign='center';ctx.fillText('⚑ '+score,180,200);ctx.font='14px sans-serif';ctx.fillText('左半扩张 +8 / 右半防守 +2',180,250);}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;left--;turn++;if(x<180){if(res>0){res--;score+=8;}}else{if(res<8){res+=2;score+=3;}}frame();if(left===0){MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}});
+restart();
+</script></body></html>

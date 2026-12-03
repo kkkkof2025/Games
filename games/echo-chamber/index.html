@@ -1,46 +1,24 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>回声室 - Echo Chamber</title>
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<div id="startScreen">
-  <h1>🔊 回声室 Echo Chamber</h1>
-  <p class="subtitle">利用回声躲避追踪者的策略游戏</p>
-  <div class="mode-select">
-    <h2>选择模式</h2>
-    <button class="mode-btn" onclick="startGame(1)">🌊 V1 稳定模式</button>
-    <button class="mode-btn" onclick="startGame(2)">🌀 V2 混沌模式</button>
-  </div>
-  <div class="controls">
-    <h3>操作说明</h3>
-    <p>鼠标移动 玩家 | 点击 发出回声脉冲 | R 重新开始</p>
-  </div>
-  <div class="best-score" id="bestDisplay">最高分: 0</div>
-</div>
-
-<div id="gameScreen" style="display:none;">
-  <div id="hud">
-    <span>分数: <b id="scoreDisplay">0</b></span>
-    <span>模式: <b id="modeDisplay">稳定</b></span>
-    <span>波次: <b id="levelDisplay">1</b></span>
-    <span>最高分: <b id="topDisplay">0</b></span>
-  </div>
-  <canvas id="gameCanvas" width="480" height="640"></canvas>
-  <div id="overlay" style="display:none;"></div>
-  <div id="controlsHint">鼠标移动 | 左键 点击脉冲 | R 重开</div>
-</div>
-
-<div id="endScreen" style="display:none;">
-  <h1 id="endTitle">游戏结束</h1>
-  <p>最终得分: <b id="finalScore">0</b></p>
-  <p>最高分: <b id="finalBest">0</b></p>
-  <button onclick="backToMenu()">返回主菜单</button>
-</div>
-
-<script src="js/game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>回声室 - Echo Chamber</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>🎯 回声室 - Echo Chamber</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#8b5cf6',ICON='🎯',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;place();frame();timer=setInterval(tick,1000);}
+let score=0,left=30,target=null,timer=null;
+function place(){target={x:24+Math.random()*280,y:56+Math.random()*300};}
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);if(target){ctx.fillStyle=COLOR;ctx.beginPath();ctx.arc(target.x,target.y,30,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText(ICON,target.x,target.y+8);}ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.textAlign='left';ctx.fillText('得分 '+score+'  剩余 '+left+'s',12,28);}
+function tick(){left--;if(left<=0){clearInterval(timer);over();}else frame();}
+function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(!target||left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<38){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}});
+restart();
+</script></body></html>
