@@ -1,25 +1,24 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>星际闪避</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
-h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
-button{border:1px solid #ef4444;background:transparent;color:#ef4444;border-radius:8px;padding:6px 14px;cursor:pointer}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
 .msg{color:#94a3b8;min-height:22px}
 </style></head><body>
-<h1>⚡ 星际闪避</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
+<h1>🎯 星际闪避</h1><p class="msg">手机可直接触摸操作</p>
 <button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400" tabindex="0"></canvas>
+<canvas id="cv" width="360" height="400"></canvas>
 <p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
 <script>
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-const COLOR='#ef4444',ICON='⚡',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;loop();}
-
-let score=0,px=160,items=[],tickN=0,running=true;
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle=COLOR;ctx.fillRect(px-40,H-28,80,12);items.forEach(it=>{ctx.fillStyle=it.c;ctx.beginPath();ctx.arc(it.x,it.y,12,0,7);ctx.fill();});ctx.fillStyle='#e8eefc';ctx.font='15px sans-serif';ctx.fillText('分数 '+score,12,24);}
-function loop(){if(!running)return;tickN++;if(tickN%14===0)items.push({x:24+Math.random()*(W-48),y:14,c:['#f87171','#fbbf24','#34d399','#60a5fa'][Math.floor(Math.random()*4)]});items.forEach(it=>it.y+=3.4);items=items.filter(it=>{if(it.y>H-34&&Math.abs(it.x-px)<44){score+=10;return false;}if(it.y>H){score=Math.max(0,score-5);return false;}return true;});frame();requestAnimationFrame(loop);}
-cv.onmousemove=e=>{const r=cv.getBoundingClientRect();px=(e.clientX-r.left)*W/r.width;};
-document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')px=Math.max(44,px-18);if(e.key==='ArrowRight')px=Math.min(W-44,px+18);});
-
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#8b5cf6',ICON='🎯',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;place();frame();timer=setInterval(tick,1000);}
+let score=0,left=30,target=null,timer=null;
+function place(){target={x:24+Math.random()*280,y:56+Math.random()*300};}
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);if(target){ctx.fillStyle=COLOR;ctx.beginPath();ctx.arc(target.x,target.y,30,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText(ICON,target.x,target.y+8);}ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.textAlign='left';ctx.fillText('得分 '+score+'  剩余 '+left+'s',12,28);}
+function tick(){left--;if(left<=0){clearInterval(timer);over();}else frame();}
+function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(!target||left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<38){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}});
 restart();
 </script></body></html>
