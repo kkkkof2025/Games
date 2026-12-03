@@ -1,24 +1,119 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>分形匹配系列</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>🎯 分形匹配系列</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>🧩 分形匹配</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#a855f7;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.2rem;margin:8px 0 2px;text-shadow:0 0 10px #a855f788}
+.sub{font-size:.7rem;color:#a855f766;margin-bottom:4px}
+.btn-row{display:flex;gap:5px;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+button{background:#0a0a1a;border:1px solid #a855f744;color:#a855f7;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:.75rem;transition:all .2s;font-family:inherit}
+button:hover{background:#a855f722}
+button.active{background:#a855f733;border-color:#a855f7}
+.info-bar{display:flex;gap:10px;font-size:.72rem;color:#a855f788;margin-bottom:4px}
+.info-bar b{color:#a855f7}
+canvas{border:2px solid #a855f733;border-radius:6px;touch-action:none;max-width:98vw}
+.msg{height:20px;font-size:.7rem;color:#a855f7;margin-top:3px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🧩 分形匹配</h1>
+<div class="sub">点击配对相同分形图案，观察自相似之美！</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典配对</button>
+<button id="bv2" onclick="setVer(2)">V2 生成配对</button>
+<button onclick="startGame()">▶ 开始</button>
+</div>
+<div class="info-bar">
+<span>配对 <b id="pairs">0</b></span>
+<span>时间 <b id="timer">60</b></span>
+<span>得分 <b id="sc">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">点击两张相同图案的卡片消除</div>
 <script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#8b5cf6',ICON='🎯',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;place();frame();timer=setInterval(tick,1000);}
-let score=0,left=30,target=null,timer=null;
-function place(){target={x:24+Math.random()*280,y:56+Math.random()*300};}
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);if(target){ctx.fillStyle=COLOR;ctx.beginPath();ctx.arc(target.x,target.y,30,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText(ICON,target.x,target.y+8);}ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.textAlign='left';ctx.fillText('得分 '+score+'  剩余 '+left+'s',12,28);}
-function tick(){left--;if(left<=0){clearInterval(timer);over();}else frame();}
-function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(!target||left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<38){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}});
-restart();
-</script></body></html>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-fractal-match';
+let W,H,ver=1,cards=[],firstSel=null,secondSel=null,matched,score,timer,gameOver,timerInterval;
+const COLORS=['#a855f7','#6366f1','#8b5cf6','#7c3aed','#c084fc','#3b82f6','#a78bfa','#818cf8'];
+const FRACTAL_LEVELS=[1,2,3,4,5,6,7,8];
+function setVer(v){
+  ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bv'+v).classList.add('active');resetState();
+}
+function generateFractalPattern(ctx,cx,cy,size,level,color){
+  if(level<=0){ctx.fillStyle=color;ctx.beginPath();ctx.arc(cx,cy,size,0,Math.PI*2);ctx.fill();return}
+  let ns=size/2;
+  // draw 3 sub-circles (Koch-like)
+  generateFractalPattern(ctx,cx-ns,cy,ns,level-1,color);
+  generateFractalPattern(ctx,cx+ns,cy,ns,level-1,color);
+  generateFractalPattern(ctx,cx,cy-ns,ns,level-1,color);
+  generateFractalPattern(ctx,cx,cy+ns,ns,level-1,color);
+}
+function resetState(){
+  if(timerInterval)clearInterval(timerInterval);timerInterval=null;
+  let sz=Math.min(window.innerWidth-16,420);
+  let cols=ver===1?4:5,rows=ver===1?4:4;
+  let cardSz=Math.floor(sz/cols);W=c.width=cardSz*cols;H=c.height=cardSz*rows;
+  cards=[];matched=0;score=0;gameOver=false;firstSel=null;secondSel=null;timer=ver===1?60:90;
+  let totalPairs=(cols*rows)/2;
+  let levels=[];
+  for(let i=0;i<totalPairs;i++)levels.push(FRACTAL_LEVELS[i%FRACTAL_LEVELS.length]);
+  // duplicate for pairs
+  let allLevels=[...levels,...levels];
+  // shuffle
+  for(let i=allLevels.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[allLevels[i],allLevels[j]]=[allLevels[j],allLevels[i]]}
+  for(let r=0;r<rows;r++)for(let cl=0;cl<cols;cl++){
+    cards.push({r,cl,level:allLevels[r*cols+cl],color:COLORS[(r*cols+cl)%COLORS.length],revealed:false,matched:false})
+  }
+  document.getElementById('pairs').textContent='0';document.getElementById('timer').textContent=timer;document.getElementById('sc').textContent='0';updateBest();draw();
+}
+function startGame(){resetState();
+  timerInterval=setInterval(()=>{if(!gameOver){timer--;document.getElementById('timer').textContent=timer;if(timer<=0){gameOver=true;clearInterval(timerInterval);document.getElementById('msg').textContent='⏰ 时间到！'}}},1000)
+}
+function handleClick(mx,my){
+  if(gameOver||firstSel&&secondSel)return;
+  let rect=c.getBoundingClientRect();let cl=Math.floor((mx-rect.left)/cardSz),r=Math.floor((my-rect.top)/cardSz);
+  if(r<0||r>=rows||cl<0||cl>=cols)return;
+  let card=cards.find(cd=>cd.r===r&&cd.cl===cl);if(!card||card.revealed||card.matched)return;
+  card.revealed=true;
+  if(!firstSel)firstSel=card;
+  else if(!secondSel)secondSel=card;
+  draw();
+  if(firstSel&&secondSel){
+    if(firstSel.level===secondSel.level){
+      setTimeout(()=>{firstSel.matched=true;secondSel.matched=true;matched+=2;score+=20;document.getElementById('pairs').textContent=Math.floor(matched/2);document.getElementById('sc').textContent=score;firstSel=null;secondSel=null;draw();
+        if(matched===cards.length){gameOver=true;clearInterval(timerInterval);let b=+localStorage.getItem(BK)||0;if(score>b){LocalStorage.setItem(BK,score);updateBest()}document.getElementById('msg').textContent='🎉 全部配对！'}
+      },500)
+    }else{
+      setTimeout(()=>{firstSel.revealed=false;secondSel.revealed=false;firstSel=null;secondSel=null;draw()},800)
+    }
+  }
+}
+function draw(){
+  ctx.fillStyle='#0a0a1a';ctx.fillRect(0,0,W,H);
+  cards.forEach(cd=>{
+    let x=cd.cl*cardSz,y=cd.r*cardSz;
+    ctx.fillStyle=cd.matched?'#0a0a1a33':cd.revealed?'#1a1a2e':'#0a0a1a';
+    ctx.fillRect(x+1,y+1,cardSz-2,cardSz-2);
+    ctx.strokeStyle=cd===firstSel||cd===secondSel?'#a855f7':'#a855f744';ctx.lineWidth=cd.revealed?2:1;ctx.strokeRect(x+1,y+1,cardSz-2,cardSz-2);
+    if(cd.revealed||cd.matched){
+      generateFractalPattern(ctx,x+cardSz/2,y+cardSz/2,cardSz*0.3,cd.level,cd.color);
+      ctx.fillStyle='#a855f799';ctx.font=(cardSz*0.2)+'px sans-serif';ctx.textAlign='center';ctx.fillText('L'+cd.level,x+cardSz/2,y+cardSz*0.85);
+    }else{
+      ctx.fillStyle='#a855f755';ctx.font=(cardSz*0.4)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x+cardSz/2,y+cardSz/2);
+    }
+  });
+}
+function updateBest(){let b=+localStorage.getItem(BK)||0;document.getElementById('bst').textContent=b||'-'}
+c.addEventListener('click',e=>handleClick(e.clientX,e.clientY));
+c.addEventListener('touchstart',e=>{e.preventDefault();let t=e.touches[0];handleClick(t.clientX,t.clientY)},{passive:false});
+window.addEventListener('resize',resetState);resetState();
+</script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>

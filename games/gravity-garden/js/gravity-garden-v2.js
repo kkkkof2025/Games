@@ -56,7 +56,7 @@
 
       // Wind indicator
       ctx.fillStyle='#9db9c9';ctx.font='14px "Barlow"';ctx.textAlign='left';
-      ctx.fillText('风向: '+(wind>0?'→':'wind<0?'←':'-'),20,70);
+      ctx.fillText('风向: '+(wind>0?'→':wind<0?'←':'-'),20,70);
 
       for(var i=0;i<flowers.length;i++){
         var f=flowers[i];

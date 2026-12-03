@@ -2,10 +2,10 @@
   const ns = global.GameArcade || {};
   const GameRegistry = ns.GameRegistry;
   const GameHost = ns.GameHost;
-  const createMorphV1 = ns;
-  const createMorphV2 = ns;
+  const createMorphV1 = ns.createMorphV1;
+  const createMorphV2 = ns.createMorphV2;
 
-  if (!GameRegistry || !GameHost || !VO_CREATE_V1 || !VO_CREATE_V2) {
+  if (!GameRegistry || !GameHost || !createMorphV1 || !createMorphV2) {
     throw new Error('Scripts failed to load in correct order.');
   }
 
@@ -33,14 +33,14 @@
       name: '形态网格 V1：经典模式',
       description: '点击格子变换形态，连通相同颜色消除。',
       instructions: '点击格子改变其颜色，连通3个以上同色格子自动消除。',
-      create: function create() { return VO_CREATE_V1(); }
+      create: function create() { return createMorphV1(); }
     })
     .register({
       id: 'morph-grid-v2',
       name: '形态网格 V2：连锁模式',
       description: '消除引发连锁反应，一次性大片消除！',
       instructions: '消除后会引发周围格子变化，形成连锁消除。',
-      create: function create() { return VO_CREATE_V2(); }
+      create: function create() { return createMorphV2(); }
     });
 
   const host = new GameHost(elements);

@@ -2,10 +2,10 @@
   const ns = global.GameArcade || {};
   const GameRegistry = ns.GameRegistry;
   const GameHost = ns.GameHost;
-  const createNimV1 = ns;
-  const createNimV2 = ns;
+  const createNimV1 = ns.createNimV1;
+  const createNimV2 = ns.createNimV2;
 
-  if (!GameRegistry || !GameHost || !VO_CREATE_V1 || !VO_CREATE_V2) {
+  if (!GameRegistry || !GameHost || !createNimV1 || !createNimV2) {
     throw new Error('Scripts failed to load in correct order.');
   }
 
@@ -33,14 +33,14 @@
       name: '尼姆博弈 V1：经典模式',
       description: '单堆取子，每次取1-3颗，取走最后一颗者胜！',
       instructions: '每次点击取走1-3颗棋子，与电脑轮流取子，取走最后一颗者获胜。',
-      create: function create() { return VO_CREATE_V1(); }
+      create: function create() { return createNimV1(); }
     })
     .register({
       id: 'nim-game-v2',
       name: '尼姆博弈 V2：多堆模式',
       description: '3堆取子，每次从任意一堆取任意数量，高级策略！',
       instructions: '从任意一堆中取走任意数量棋子，用异或策略取胜。',
-      create: function create() { return VO_CREATE_V2(); }
+      create: function create() { return createNimV2(); }
     });
 
   const host = new GameHost(elements);

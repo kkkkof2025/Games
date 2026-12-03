@@ -1,22 +1,113 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>弹珠台系列</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #06b6d4;background:transparent;color:#06b6d4;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>✨ 弹珠台系列</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>弹珠台 - Marble Pinball</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#fff;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{font-size:1.4rem;margin:12px 0 6px;color:#ffd700;text-shadow:0 0 20px #ffd70088}
+.sub{font-size:.8rem;color:#666;margin-bottom:10px}
+.btn-row{display:flex;gap:8px;margin-bottom:10px}
+button{background:#111;border:1px solid #ffd70044;color:#ffd700;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.85rem;transition:all .2s}
+button:hover{background:#ffd70022}
+button.active{background:#ffd70033;border-color:#ffd700}
+.info-bar{display:flex;gap:16px;font-size:.8rem;color:#888;margin-bottom:8px}
+.info-bar span b{color:#ffd700}
+canvas{border:2px solid #ffd70033;border-radius:8px;max-width:100%}
+.msg{height:24px;font-size:.8rem;color:#ffd700;margin-top:6px;text-align:center}
+
+canvas{max-width:100%;height:auto;touch-action:none}
+</style>
+</head>
+<body>
+<h1>🎱 弹珠台</h1>
+<div class="sub">操控挡板弹球，消灭砖块得分！← → 移动</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 单球</button>
+<button id="bv2" onclick="setVer(2)">V2 三球</button>
+</div>
+<div class="info-bar">
+<span>分数 <b id="sc">0</b></span>
+<span>生命 <b id="lives">3</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg"></div>
 <script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#06b6d4',ICON='✨',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;loop();}
-let ps=[],tickN=0;
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ps.forEach(function(p){ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s);});ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('粒子 '+ps.length+' · 点击投放',12,28);}
-function loop(){tickN++;if(tickN%4===0&&ps.length<260)ps.push({x:20+Math.random()*320,y:10,s:3+Math.random()*5,c:['#f87171','#fbbf24','#34d399','#60a5fa',COLOR][Math.floor(Math.random()*5)],v:0.4+Math.random()*1.2});ps.forEach(function(p){p.y+=p.v;p.x+=Math.sin(p.y/30)*0.5;});ps=ps.filter(function(p){return p.y<H});frame();requestAnimationFrame(loop);}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;for(var i=0;i<14;i++)ps.push({x:x+(Math.random()-.5)*36,y:20,s:4,c:COLOR,v:1+Math.random()});});
-restart();
-</script></body></html>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-pinball-v2';
+let W,H,BW,BH,bricks=[],balls=[],pad={},ver=1,score=0,lives=3,playing=false,keys={},bounceCount=0;
+
+function setVer(v){ver=v;document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+document.getElementById('bv'+v).classList.add('active');
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();}
+function init(){
+let ms=Math.min(window.innerWidth-30,500);c.width=ms;c.height=ms*1.2;
+W=c.width;H=c.height;BH=20;
+bricks=[];let cols=8,rows=ver===1?5:7;
+BW=W/cols;
+for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+bricks.push({x:c*BW+2,y:r*BH+10,w:BW-4,h:BH-4,color:`hsl(${40+r*15},80%,${55-r*5}%)`,hits:ver===1?1:2});
+}
+pad={w:W/5,h:14,x:W/2-W/10,y:H-30};
+balls=ver===1?[{x:W/2,y:H/2,vx:3,vy:-4,r:8}]:[
+{x:W/4,y:H/2,vx:3,vy:-4,r:8},{x:W*3/4,y:H/2,vx:-3,vy:-4,r:8},{x:W/2,y:H/2,vx:0,vy:-5,r:8}];
+score=0;lives=ver===1?3:1;bounceCount=0;playing=true;
+document.getElementById('sc').textContent=score;
+document.getElementById('lives').textContent=lives;
+document.getElementById('msg').textContent='';draw();}
+function draw(){
+ctx.clearRect(0,0,W,H);
+ctx.fillStyle='#111';ctx.fillRect(0,0,W,H);
+bricks.forEach(b=>{ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=b.hits>1?8:3;
+ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,3);ctx.fill();});
+ctx.shadowBlur=0;
+ctx.fillStyle='#ffd700';
+ctx.beginPath();ctx.roundRect(pad.x,pad.y,pad.w,pad.h,4);ctx.fill();
+balls.forEach(b=>{ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=10;
+ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();});
+ctx.shadowBlur=0;}
+function update(){
+if(!playing)return;
+if(keys['ArrowLeft'])pad.x=Math.max(0,pad.x-6);
+if(keys['ArrowRight'])pad.x=Math.min(W-pad.w,pad.x+6);
+balls.forEach((b,bi)=>{
+b.x+=b.vx;b.y+=b.vy;
+if(b.x-b.r<0||b.x+b.r>W)b.vx*=-1;
+if(b.y-b.r<0)b.vy*=-1;
+if(b.y+b.r>pad.y&&b.y-b.r<pad.y+pad.h&&b.x>pad.x&&b.x<pad.x+pad.w){
+let hit=(b.x-pad.x)/pad.w;
+b.vy=-Math.abs(b.vy);b.vx=8*(hit-0.5);bounceCount++;}
+bricks.forEach((br,ri)=>{
+if(b.x+b.r>br.x&&b.x-b.r<br.x+br.w&&b.y+b.r>br.y&&b.y-b.r<br.y+br.h){
+b.vy*=-1;br.hits--;
+if(br.hits<=0){bricks.splice(ri,1);score+=10+ver*5;}
+bounceCount++;
+}});
+if(b.y>H+20){balls.splice(bi,1);}
+});
+if(balls.length===0&&playing){
+if(ver===1){lives--;document.getElementById('lives').textContent=lives;
+if(lives<=0){playing=false;document.getElementById('msg').textContent='💥 游戏结束！分数 '+score;
+let prev=parseInt(localStorage.getItem(BK)||'0');
+if(score>prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score}
+}else{balls=[{x:W/2,y:H/2,vx:3,vy:-4,r:8}];}}
+else{playing=false;document.getElementById('msg').textContent='💥 游戏结束！分数 '+score;
+let prev=parseInt(localStorage.getItem(BK)||'0');
+if(score>prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score}}}
+document.getElementById('sc').textContent=score;
+if(bricks.length===0){playing=false;document.getElementById('msg').textContent=`🎉 过关！得分 ${score} 反弹 ${bounceCount}次`;
+let prev=parseInt(localStorage.getItem(BK)||'0');
+if(score>prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score}
+setTimeout(init,2000);}
+draw();requestAnimationFrame(update);}
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault();});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();
+setTimeout(update,16);
+</script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>

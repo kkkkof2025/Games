@@ -2,10 +2,10 @@
   const ns = global.GameArcade || {};
   const GameRegistry = ns.GameRegistry;
   const GameHost = ns.GameHost;
-  const createPhantomV1 = ns;
-  const createPhantomV2 = ns;
+  const createPhantomV1 = ns.createPhantomV1;
+  const createPhantomV2 = ns.createPhantomV2;
 
-  if (!GameRegistry || !GameHost || !VO_CREATE_V1 || !VO_CREATE_V2) {
+  if (!GameRegistry || !GameHost || !createPhantomV1 || !createPhantomV2) {
     throw new Error('Scripts failed to load in correct order.');
   }
 
@@ -33,14 +33,14 @@
       name: '幻影路径 V1：经典模式',
       description: '记住光点闪烁的路径并还原！',
       instructions: '观察光点依次闪烁的路径，然后按顺序点击还原。',
-      create: function create() { return VO_CREATE_V1(); }
+      create: function create() { return createPhantomV1(); }
     })
     .register({
       id: 'phantom-path-v2',
       name: '幻影路径 V2：多重幻影',
       description: '多个幻影同时闪烁，记忆力终极考验！',
       instructions: '多个光点同时闪烁不同路径，需要更强的记忆力。',
-      create: function create() { return VO_CREATE_V2(); }
+      create: function create() { return createPhantomV2(); }
     });
 
   const host = new GameHost(elements);

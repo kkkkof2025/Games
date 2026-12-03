@@ -2,10 +2,10 @@
   const ns = global.GameArcade || {};
   const GameRegistry = ns.GameRegistry;
   const GameHost = ns.GameHost;
-  const createSwirlV1 = ns;
-  const createSwirlV2 = ns;
+  const createSwirlV1 = ns.createSwirlV1;
+  const createSwirlV2 = ns.createSwirlV2;
 
-  if (!GameRegistry || !GameHost || !VO_CREATE_V1 || !VO_CREATE_V2) {
+  if (!GameRegistry || !GameHost || !createSwirlV1 || !createSwirlV2) {
     throw new Error('Scripts failed to load in correct order.');
   }
 
@@ -33,14 +33,14 @@
       name: '漩涡闪避 V1：单漩涡',
       description: '躲避单根旋转臂，坚持越久越好！',
       instructions: '空格/点击跳跃，躲避旋转的杆子。碰触即死。',
-      create: function create() { return VO_CREATE_V1(); }
+      create: function create() { return createSwirlV1(); }
     })
     .register({
       id: 'swirl-dodge-v2',
       name: '漩涡闪避 V2：双漩涡',
       description: '两根旋转臂反向旋转，极限挑战！',
       instructions: '两根杆子同时旋转，需要更精准的时机。',
-      create: function create() { return VO_CREATE_V2(); }
+      create: function create() { return createSwirlV2(); }
     });
 
   const host = new GameHost(elements);

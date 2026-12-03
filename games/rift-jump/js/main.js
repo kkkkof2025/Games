@@ -2,10 +2,10 @@
   const ns = global.GameArcade || {};
   const GameRegistry = ns.GameRegistry;
   const GameHost = ns.GameHost;
-  const createRiftV1 = ns;
-  const createRiftV2 = ns;
+  const createRiftV1 = ns.createRiftV1;
+  const createRiftV2 = ns.createRiftV2;
 
-  if (!GameRegistry || !GameHost || !VO_CREATE_V1 || !VO_CREATE_V2) {
+  if (!GameRegistry || !GameHost || !createRiftV1 || !createRiftV2) {
     throw new Error('Scripts failed to load in correct order.');
   }
 
@@ -33,14 +33,14 @@
       name: '裂隙跳跃 V1：经典模式',
       description: '跳跃穿越空间裂隙，收集能量球！',
       instructions: '空格/点击跳跃，穿过裂隙收集能量，躲避障碍。',
-      create: function create() { return VO_CREATE_V1(); }
+      create: function create() { return createRiftV1(); }
     })
     .register({
       id: 'rift-jump-v2',
       name: '裂隙跳跃 V2：加速模式',
       description: '速度越来越快，极限反应挑战！',
       instructions: '游戏速度持续加快，考验你的反应极限。',
-      create: function create() { return VO_CREATE_V2(); }
+      create: function create() { return createRiftV2(); }
     });
 
   const host = new GameHost(elements);

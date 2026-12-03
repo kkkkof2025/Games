@@ -1,21 +1,74 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>传送门迷宫系列</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #f59e0b;background:transparent;color:#f59e0b;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>♟️ 传送门迷宫系列</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
-<script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#f59e0b',ICON='♟️',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;frame();}
-var score=0,turn=0,res=4,left=15;
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('回合 '+turn+'  资源 '+res+'  得分 '+score,12,28);ctx.fillStyle=COLOR;ctx.fillRect(30,74,300,220);ctx.fillStyle='#fff';ctx.font='42px sans-serif';ctx.textAlign='center';ctx.fillText('⚑ '+score,180,200);ctx.font='14px sans-serif';ctx.fillText('左半扩张 +8 / 右半防守 +2',180,250);}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;left--;turn++;if(x<180){if(res>0){res--;score+=8;}}else{if(res<8){res+=2;score+=3;}}frame();if(left===0){MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}});
-restart();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <title>传送门迷宫系列</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #0a0a2a 0%, #1a0a3a 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; color: #fff; }
+    .header { padding: 15px; text-align: center; width: 100%; background: rgba(0,0,0,0.5); }
+    .header h1 { font-size: 24px; margin-bottom: 5px; }
+    .game-info { display: flex; gap: 25px; padding: 10px; font-size: 16px; }
+    .version-tabs { display: flex; gap: 10px; margin: 10px 0; }
+    .version-tab { padding: 8px 20px; background: rgba(255,255,255,0.1); border: none; border-radius: 20px; color: #fff; cursor: pointer; }
+    .version-tab.active { background: #ff44aa; color: #fff; }
+    .game-container { margin: 10px; }
+    canvas { border-radius: 10px; box-shadow: 0 0 30px rgba(255,68,170,0.4); }
+    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 36px; margin-bottom: 20px; }
+    .overlay p { font-size: 18px; margin: 10px; text-align: center; max-width: 400px; }
+    .btn { padding: 15px 50px; font-size: 20px; background: linear-gradient(135deg, #ff44aa, #cc2288); border: none; border-radius: 25px; color: #fff; cursor: pointer; margin: 15px; }
+    .btn:hover { transform: scale(1.05); }
+    .instructions { background: rgba(0,0,0,0.4); padding: 10px 20px; border-radius: 10px; margin-top: 10px; font-size: 13px; color: #aaa; }
+  
+canvas{max-width:100%;height:auto;touch-action:none}
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>🌀 传送门迷宫系列</h1>
+    <div class="game-info">
+      <span>关卡: <span id="level">1</span></span>
+      <span>步数: <span id="steps">0</span></span>
+      <span>最高关: <span id="best">0</span></span>
+    </div>
+    <div class="version-tabs">
+      <button class="version-tab active" data-v="1">V1 单传送门</button>
+      <button class="version-tab" data-v="2">V2 双传送门</button>
+    </div>
+  </div>
+  <div class="game-container">
+    <canvas id="gameCanvas" width="500" height="450"></canvas>
+  </div>
+  <div class="overlay" id="overlay">
+    <h2>🌀 传送门迷宫</h2>
+    <p>放置传送门，帮助角色到达出口！<br>橙色入口 → 蓝色出口</p>
+    <button class="btn" id="startBtn">开始游戏</button>
+  </div>
+  <div class="instructions">🎯 点击放置传送门 | 方向键移动 | R重开 | 绿色=出口</div>
+  <script>
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
+let version=1,gameRunning=false,level=1,steps=0,bestLevel=parseInt(localStorage.getItem('best-portal-maze')||'0');
+document.getElementById('best').textContent=bestLevel;
+const TILE=40,ROWS=10,COLS=12;
+let player={x:1,y:1},exit={x:10,y:8},walls=[],portalIn=null,portalOut=null,portal2In=null,portal2Out=null;
+const levels=[{walls:[[2,2],[2,3],[3,2],[5,1],[5,2],[5,3],[7,4],[7,5],[7,6],[3,7],[4,7],[5,7]],exit:[10,8]},{walls:[[1,3],[2,3],[3,3],[5,1],[5,2],[5,3],[5,4],[5,5],[7,3],[8,3],[9,3],[3,6],[4,6],[5,6],[6,6]],exit:[10,7]},{walls:[[2,1],[2,2],[2,3],[4,4],[4,5],[4,6],[6,1],[6,2],[6,3],[8,7],[8,8],[3,8],[4,8]],exit:[10,2]}];
+function initLevel(){walls=[];const lvl=levels[(level-1)%levels.length];lvl.walls.forEach(w=>walls.push({x:w[0],y:w[1]}));exit={x:lvl.exit[0],y:lvl.exit[1]};player={x:1,y:1};portalIn=null;portalOut=null;portal2In=null;portal2Out=null;steps=0;document.getElementById('steps').textContent=steps;}
+function drawMaze(){ctx.fillStyle='#0a0a2a';ctx.fillRect(0,0,canvas.width,canvas.height);for(let r=0;r<ROWS;r++){for(let c=0;c<COLS;c++){ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.strokeRect(c*TILE,r*TILE,TILE,TILE);}}walls.forEach(w=>{ctx.fillStyle='#333366';ctx.fillRect(w.x*TILE+2,w.y*TILE+2,TILE-4,TILE-4);});ctx.fillStyle='#44ff44';ctx.fillRect(exit.x*TILE+5,exit.y*TILE+5,TILE-10,TILE-10);ctx.font='20px Arial';ctx.textAlign='center';ctx.fillText('🚪',exit.x*TILE+TILE/2,exit.y*TILE+TILE/2+7);}
+function drawPortals(){if(portalIn){ctx.fillStyle='#ff8844';ctx.beginPath();ctx.arc(portalIn.x*TILE+TILE/2,portalIn.y*TILE+TILE/2,15,0,Math.PI*2);ctx.fill();ctx.font='14px Arial';ctx.fillText('入',portalIn.x*TILE+TILE/2,portalIn.y*TILE+TILE/2+5);}if(portalOut){ctx.fillStyle='#4488ff';ctx.beginPath();ctx.arc(portalOut.x*TILE+TILE/2,portalOut.y*TILE+TILE/2,15,0,Math.PI*2);ctx.fill();ctx.font='14px Arial';ctx.fillText('出',portalOut.x*TILE+TILE/2,portalOut.y*TILE+TILE/2+5);}if(version===2&&portal2In){ctx.fillStyle='#ff44aa';ctx.beginPath();ctx.arc(portal2In.x*TILE+TILE/2,portal2In.y*TILE+TILE/2,15,0,Math.PI*2);ctx.fill();}if(version===2&&portal2Out){ctx.fillStyle='#44ffff';ctx.beginPath();ctx.arc(portal2Out.x*TILE+TILE/2,portal2Out.y*TILE+TILE/2,15,0,Math.PI*2);ctx.fill();}}
+function drawPlayer(){ctx.fillStyle='#ffdd44';ctx.beginPath();ctx.arc(player.x*TILE+TILE/2,player.y*TILE+TILE/2,15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#000';ctx.font='16px Arial';ctx.textAlign='center';ctx.fillText('😊',player.x*TILE+TILE/2,player.y*TILE+TILE/2+6);}
+function movePlayer(dx,dy){if(!gameRunning)return;const newX=player.x+dx,newY=player.y+dy;if(newX<0||newX>=COLS||newY<0||newY>=ROWS)return;if(walls.some(w=>w.x===newX&&w.y===newY))return;player.x=newX;player.y=newY;steps++;document.getElementById('steps').textContent=steps;if(portalIn&&player.x===portalIn.x&&player.y===portalIn.y){player.x=portalOut.x;player.y=portalOut.y;}else if(version===2&&portal2In&&player.x===portal2In.x&&player.y===portal2In.y){player.x=portal2Out.x;player.y=portal2Out.y;}if(player.x===exit.x&&player.y===exit.y){if(level>bestLevel){bestLevel=level;localStorage.setItem('best-portal-maze',bestLevel);document.getElementById('best').textContent=bestLevel;}level++;document.getElementById('level').textContent=level;initLevel();}}
+function placePortal(e){if(!gameRunning)return;const rect=canvas.getBoundingClientRect();const x=Math.floor((e.clientX-rect.left)/TILE);const y=Math.floor((e.clientY-rect.top)/TILE);if(x<0||x>=COLS||y<0||y>=ROWS)return;if(walls.some(w=>w.x===x&&w.y===y))return;if(x===exit.x&&y===exit.y)return;if(!portalIn){portalIn={x,y};}else if(!portalOut){if(x!==portalIn.x||y!==portalIn.y)portalOut={x,y};}else if(version===2&&!portal2In){if(x!==portalIn.x||y!==portalIn.y)portal2In={x,y};}else if(version===2&&!portal2Out){if(x!==portalIn.x||y!==portalIn.y&&x!==portalOut.x||y!==portalOut.y)portal2Out={x,y};}else{portalIn={x,y};portalOut=null;if(version===2){portal2In=null;portal2Out=null;}}}
+function resetGame(){initLevel();}
+function gameLoop(){drawMaze();drawPortals();drawPlayer();requestAnimationFrame(gameLoop);}
+canvas.addEventListener('click',placePortal);
+document.addEventListener('keydown',(e)=>{if(e.code==='ArrowUp'||e.code==='KeyW')movePlayer(0,-1);if(e.code==='ArrowDown'||e.code==='KeyS')movePlayer(0,1);if(e.code==='ArrowLeft'||e.code==='KeyA')movePlayer(-1,0);if(e.code==='ArrowRight'||e.code==='KeyD')movePlayer(1,0);if(e.code==='KeyR')resetGame();});
+document.querySelectorAll('.version-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.version-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');version=parseInt(t.dataset.v);resetGame();});});
+document.getElementById('startBtn').addEventListener('click',()=>{gameRunning=true;resetGame();document.getElementById('overlay').classList.add('hidden');});
+initLevel();gameLoop();
+  </script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>

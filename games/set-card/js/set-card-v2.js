@@ -49,7 +49,7 @@
       for(let i=0;i<card.count;i++){
         const cx=x+w2/2,cy=y+15+i*(h2-30)/card.count+(h2-30)/(card.count*2);
         ctx.fillStyle=card.color;ctx.strokeStyle=card.color;ctx.lineWidth=2;
-        if(card.shape==='circle'){ctx.beginPath();ctx.arc(cx,cy,10,0,Math.PI*2);card.fill==='solid'?ctx.fill():card.fill==='outline'?ctx.stroke():()=>{ctx.fill();ctx.stroke();}();}
+        if(card.shape==='circle'){ctx.beginPath();ctx.arc(cx,cy,10,0,Math.PI*2);card.fill==='solid'?ctx.fill():card.fill==='outline'?ctx.stroke():(ctx.fill(),ctx.stroke());}
         else if(card.shape==='square'){card.fill==='solid'?ctx.fillRect(cx-10,cy-10,20,20):card.fill==='outline'?ctx.strokeRect(cx-10,cy-10,20,20):(()=>{ctx.fill();ctx.strokeRect(cx-10,cy-10,20,20);})();}
         else{ctx.beginPath();ctx.moveTo(cx,cy-10);ctx.lineTo(cx+10,cy);ctx.lineTo(cx,cy+10);ctx.lineTo(cx-10,cy);ctx.closePath();card.fill==='solid'?ctx.fill():card.fill==='outline'?ctx.stroke():(()=>{ctx.fill();ctx.stroke();})();}
       }

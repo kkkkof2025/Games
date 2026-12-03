@@ -1,24 +1,83 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>生命游戏系列</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>🎯 生命游戏系列</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>🧬 生命游戏</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a1a0a;color:#4ade80;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.2rem;margin:8px 0 2px;text-shadow:0 0 10px #4ade8088}
+.sub{font-size:.7rem;color:#4ade8088;margin-bottom:4px}
+.btn-row{display:flex;gap:5px;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+button{background:#0a1a0a;border:1px solid #4ade8044;color:#4ade80;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:.75rem;transition:all .2s;font-family:inherit}
+button:hover{background:#4ade8022}
+button.active{background:#4ade8033;border-color:#4ade80}
+button:disabled{opacity:.4;cursor:default}
+.info-bar{display:flex;gap:10px;font-size:.72rem;color:#4ade8088;margin-bottom:4px}
+.info-bar b{color:#4ade80}
+canvas{border:2px solid #4ade8033;border-radius:6px;touch-action:none;max-width:98vw}
+.msg{height:20px;font-size:.7rem;color:#4ade80;margin-top:3px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🧬 生命游戏</h1>
+<div class="sub">康威生命游戏：细胞自动机演化</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
+<button id="bv2" onclick="setVer(2)">V2 挑战</button>
+<button onclick="togglePlay()">▶ 播放</button>
+<button onclick="resetState()">🔄 重置</button>
+</div>
+<div class="info-bar">
+<span>代数 <b id="gen">0</b></span>
+<span>存活 <b id="alive">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">点击绘制细胞，自动演化</div>
 <script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#8b5cf6',ICON='🎯',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;place();frame();timer=setInterval(tick,1000);}
-let score=0,left=30,target=null,timer=null;
-function place(){target={x:24+Math.random()*280,y:56+Math.random()*300};}
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);if(target){ctx.fillStyle=COLOR;ctx.beginPath();ctx.arc(target.x,target.y,30,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText(ICON,target.x,target.y+8);}ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.textAlign='left';ctx.fillText('得分 '+score+'  剩余 '+left+'s',12,28);}
-function tick(){left--;if(left<=0){clearInterval(timer);over();}else frame();}
-function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(!target||left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<38){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}});
-restart();
-</script></body></html>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-conway-life';
+let W,H,cellSz,ver=1,grid,rows,cols,generation,alive,playing,playInterval,dragging=false;
+function setVer(v){ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));document.getElementById('bv'+v).classList.add('active');resetState()}
+function initGrid(){grid=Array.from({length:rows},()=>Array(cols).fill(0))}
+function resetState(){
+  if(playInterval)clearInterval(playInterval);playInterval=null;playing=false;generation=0;alive=0;
+  let sz=Math.min(window.innerWidth-16,480);cols=ver===1?48:36;rows=ver===1?36:36;
+  cellSz=Math.floor(sz/cols);W=c.width=cellSz*cols;H=c.height=cellSz*rows;
+  initGrid();updateUI();draw()}
+function updateUI(){document.getElementById('gen').textContent=generation;document.getElementById('alive').textContent=alive;
+  document.querySelector('.btn-row button:nth-child(3)').textContent=playing?'⏸ 暂停':'▶ 播放'}
+function countNeighbors(r,cl){let cnt=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(dr===0&&dc===0)continue;let nr=r+dr,nc=cl+dc;if(nr>=0&&nr<rows&&nc>=0&&nc<cols&&grid[nr][nc]===1)cnt++}return cnt}
+function step(){
+  let newGrid=Array.from({length:rows},()=>Array(cols).fill(0));alive=0;
+  for(let r=0;r<rows;r++)for(let cl=0;cl<cols;cl++){
+    let n=countNeighbors(r,cl);
+    if(grid[r][cl]===1){if(n===2||n===3)newGrid[r][cl]=1,alive++;else newGrid[r][cl]=0}
+    else{if(n===3)newGrid[r][cl]=1,alive++}
+  }
+  grid=newGrid;generation++;
+  if(alive===0){playing=false;if(playInterval)clearInterval(playInterval);playInterval=null;document.getElementById('msg').textContent='生命灭绝了...'}
+  updateUI();draw()}
+function togglePlay(){if(playing){playing=false;clearInterval(playInterval);playInterval=null}else{playing=true;playInterval=setInterval(step,ver===1?200:120)}updateUI()}
+function draw(){
+  ctx.fillStyle='#0a1a0a';ctx.fillRect(0,0,W,H);
+  for(let r=0;r<rows;r++)for(let cl=0;cl<cols;cl++){
+    if(grid[r][cl]===1){ctx.fillStyle='#4ade80';ctx.fillRect(cl*cellSz+1,r*cellSz+1,cellSz-2,cellSz-2)}
+    ctx.strokeStyle='#4ade8022';ctx.strokeRect(cl*cellSz,r*cellSz,cellSz,cellSz)}}
+function hitTest(mx,my){let rect=c.getBoundingClientRect();let cl=Math.floor((mx-rect.left)/cellSz),r=Math.floor((my-rect.top)/cellSz);return{r,cl}}
+c.addEventListener('mousedown',e=>{let h=hitTest(e.clientX,e.clientY);if(h.r>=0&&h.r<rows&&h.cl>=0&&h.cl<cols){dragging=true;grid[h.r][h.cl]=grid[h.r][h.cl]?0:1;alive+=grid[h.r][h.cl]?1:-1;updateUI();draw()}});
+c.addEventListener('mousemove',e=>{if(!dragging)return;let h=hitTest(e.clientX,e.clientY);if(h.r>=0&&h.r<rows&&h.cl>=0&&h.cl<cols){grid[h.r][h.cl]=1;alive+=grid[h.r][h.cl]?0:1;updateUI();draw()}});
+c.addEventListener('mouseup',()=>dragging=false);c.addEventListener('mouseleave',()=>dragging=false);
+c.addEventListener('click',e=>{let h=hitTest(e.clientX,e.clientY);if(h.r>=0&&h.r<rows&&h.cl>=0&&h.cl<cols){if(!dragging){grid[h.r][h.cl]=grid[h.r][h.cl]?0:1;alive+=grid[h.r][h.cl]?1:-1;updateUI();draw()}}});
+// touch
+let touchDrag=false;c.addEventListener('touchstart',e=>{e.preventDefault();let t=e.touches[0],h=hitTest(t.clientX,t.clientY);if(h.r>=0&&h.r<rows&&h.cl>=0&&h.cl<cols){touchDrag=true;grid[h.r][h.cl]=1;alive+=grid[h.r][h.cl]?0:1;updateUI();draw()}},{passive:false});
+c.addEventListener('touchmove',e=>{e.preventDefault();if(!touchDrag)return;let t=e.touches[0],h=hitTest(t.clientX,t.clientY);if(h.r>=0&&h.r<rows&&h.cl>=0&&h.cl<cols){grid[h.r][h.cl]=1;updateUI();draw()}},{passive:false});
+c.addEventListener('touchend',()=>touchDrag=false);
+function updateBest(){let b=+localStorage.getItem(BK)||0;document.getElementById('bst').textContent=b||'-'}
+window.addEventListener('resize',resetState);resetState();
+</script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>

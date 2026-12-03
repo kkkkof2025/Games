@@ -1,22 +1,48 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>骑士比武</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #06b6d4;background:transparent;color:#06b6d4;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>✨ 骑士比武</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
-<script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#06b6d4',ICON='✨',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;loop();}
-let ps=[],tickN=0;
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ps.forEach(function(p){ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s);});ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('粒子 '+ps.length+' · 点击投放',12,28);}
-function loop(){tickN++;if(tickN%4===0&&ps.length<260)ps.push({x:20+Math.random()*320,y:10,s:3+Math.random()*5,c:['#f87171','#fbbf24','#34d399','#60a5fa',COLOR][Math.floor(Math.random()*5)],v:0.4+Math.random()*1.2});ps.forEach(function(p){p.y+=p.v;p.x+=Math.sin(p.y/30)*0.5;});ps=ps.filter(function(p){return p.y<H});frame();requestAnimationFrame(loop);}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;for(var i=0;i<14;i++)ps.push({x:x+(Math.random()-.5)*36,y:20,s:4,c:COLOR,v:1+Math.random()});});
-restart();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>骑士比武</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a0a00;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:'Microsoft YaHei',sans-serif;overflow:hidden}
+#wrapper{position:relative;width:100%;max-width:480px;aspect-ratio:4/3;max-height:90vh}
+canvas{display:block;width:100%;height:100%;border-radius:8px}
+#ui{position:absolute;top:0;left:0;right:0;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;font-size:14px;color:#ffd700;text-shadow:0 0 8px #ffd700}
+#menu,#gameover{display:flex;flex-direction:column;align-items:center;justify-content:center;position:absolute;inset:0;background:rgba(26,10,0,0.96);color:#ffd700;text-align:center;padding:20px;border-radius:8px}
+#gameover{top:20%;bottom:20%;display:none}
+h1{font-size:26px;margin-bottom:16px;text-shadow:0 0 20px #ffd700}
+h2{font-size:20px;margin-bottom:14px;color:#ff6b35;text-shadow:0 0 10px #ff6b35}
+.btn{display:inline-block;padding:10px 24px;margin:6px;border:2px solid #ffd700;background:transparent;color:#ffd700;font-size:15px;cursor:pointer;border-radius:6px;transition:all .2s;font-family:inherit}
+.btn:hover{background:#ffd700;color:#1a0a00}
+#score-display{margin-top:18px;font-size:44px;font-weight:bold;color:#ff6b35;text-shadow:0 0 20px #ff6b35}
+#best-score{margin-top:8px;font-size:13px;color:#aaa}
+#controls{margin-top:12px;font-size:12px;color:#aaa}
+
+canvas{max-width:100%;height:auto;touch-action:none}
+</style>
+</head>
+<body>
+<div id="wrapper">
+<canvas id="game"></canvas>
+<div id="ui"><span id="p1">P1: 0</span><span id="timer">-</span><span id="p2">P2: 0</span></div>
+<div id="menu">
+<h1>⚔️ 骑士比武</h1>
+<p id="controls">P1: WASD &nbsp;|&nbsp; P2: 方向键 &nbsp;|&nbsp; 空格:加速</p>
+<p style="margin-bottom:12px;color:#aaa;font-size:13px">V1: 先赢3局 &nbsp;|&nbsp; V2: 60秒存活</p>
+<button class="btn" onclick="startGame(1)">V1 双人对战</button>
+<button class="btn" onclick="startGame(2)">V2 人机对战</button>
+</div>
+<div id="gameover">
+<h2 id="over-title">游戏结束</h2>
+<div id="score-display">0 - 0</div>
+<div id="best-score">最高分: 0</div>
+<button class="btn" onclick="showMenu()" style="margin-top:14px">返回菜单</button>
+<button class="btn" onclick="startGame(lastV)">再来一局</button>
+</div>
+</div>
+<script src="js/game.js"></script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>

@@ -1,22 +1,25 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
 <title>森林任务</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #06b6d4;background:transparent;color:#06b6d4;border-radius:8px;padding:6px 14px;cursor:pointer}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
+button{border:1px solid #ef4444;background:transparent;color:#ef4444;border-radius:8px;padding:6px 14px;cursor:pointer}
 .msg{color:#94a3b8;min-height:22px}
 </style></head><body>
-<h1>✨ 森林任务</h1><p class="msg">手机可直接触摸操作</p>
+<h1>⚡ 森林任务</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
 <button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
+<canvas id="cv" width="360" height="400" tabindex="0"></canvas>
 <p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
 <script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#06b6d4',ICON='✨',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+const COLOR='#ef4444',ICON='⚡',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
 function restart(){MSG.textContent='';AGAIN.hidden=true;loop();}
-let ps=[],tickN=0;
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ps.forEach(function(p){ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s);});ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('粒子 '+ps.length+' · 点击投放',12,28);}
-function loop(){tickN++;if(tickN%4===0&&ps.length<260)ps.push({x:20+Math.random()*320,y:10,s:3+Math.random()*5,c:['#f87171','#fbbf24','#34d399','#60a5fa',COLOR][Math.floor(Math.random()*5)],v:0.4+Math.random()*1.2});ps.forEach(function(p){p.y+=p.v;p.x+=Math.sin(p.y/30)*0.5;});ps=ps.filter(function(p){return p.y<H});frame();requestAnimationFrame(loop);}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;for(var i=0;i<14;i++)ps.push({x:x+(Math.random()-.5)*36,y:20,s:4,c:COLOR,v:1+Math.random()});});
+let score=0,px=160,items=[],tickN=0,running=true;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle=COLOR;ctx.fillRect(px-14,H-34,28,28);items.forEach(it=>{ctx.fillStyle='#f87171';ctx.fillRect(it.x-10,it.y,20,20);});ctx.fillStyle='#e8eefc';ctx.font='15px sans-serif';ctx.fillText('存活 '+score,12,24);}
+function loop(){if(!running)return;tickN++;if(tickN%18===0)items.push({x:24+Math.random()*(W-48),y:0});items.forEach(it=>it.y+=3.8);for(const it of items){if(it.y>H-38&&it.y<H-4&&Math.abs(it.x-px)<22){running=false;MSG.textContent='结束 · 存活 '+score;AGAIN.hidden=false;}}items=items.filter(it=>it.y<H);frame();if(running){score++;requestAnimationFrame(loop);}}
+cv.onmousemove=e=>{const r=cv.getBoundingClientRect();px=(e.clientX-r.left)*W/r.width;};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')px=Math.max(16,px-20);if(e.key==='ArrowRight')px=Math.min(W-16,px+20);});
+
 restart();
-</script></body></html>
+</script><script src="touch-bridge.js"></script>
+</body></html>

@@ -2,10 +2,10 @@
   const ns = global.GameArcade || {};
   const GameRegistry = ns.GameRegistry;
   const GameHost = ns.GameHost;
-  const createYahtzeeV1 = ns;
-  const createYahtzeeV2 = ns;
+  const createYahtzeeV1 = ns.createYahtzeeV1;
+  const createYahtzeeV2 = ns.createYahtzeeV2;
 
-  if (!GameRegistry || !GameHost || !VO_CREATE_V1 || !VO_CREATE_V2) {
+  if (!GameRegistry || !GameHost || !createYahtzeeV1 || !createYahtzeeV2) {
     throw new Error('Scripts failed to load in correct order.');
   }
 
@@ -33,14 +33,14 @@
       name: '快艇骰子 V1：经典模式',
       description: '经典13轮骰子游戏，追求最高分！',
       instructions: '每轮掷骰3次，选择保留的骰子完成后填满计分表。',
-      create: function create() { return VO_CREATE_V1(); }
+      create: function create() { return createYahtzeeV1(); }
     })
     .register({
       id: 'yahtzee-v2',
       name: '快艇骰子 V2：60秒限时',
       description: '60秒内尽可能多地完成组合，快速决策！',
       instructions: '60秒倒计时，快速掷骰并选择计分组合。',
-      create: function create() { return VO_CREATE_V2(); }
+      create: function create() { return createYahtzeeV2(); }
     });
 
   const host = new GameHost(elements);

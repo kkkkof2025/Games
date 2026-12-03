@@ -2,10 +2,10 @@
   const ns = global.GameArcade || {};
   const GameRegistry = ns.GameRegistry;
   const GameHost = ns.GameHost;
-  const createPSV1 = ns;
-  const createPSV2 = ns;
+  const createPSV1 = ns.createPSV1;
+  const createPSV2 = ns.createPSV2;
 
-  if (!GameRegistry || !GameHost || !VO_CREATE_V1 || !VO_CREATE_V2) {
+  if (!GameRegistry || !GameHost || !createPSV1 || !createPSV2) {
     throw new Error('Scripts failed to load in correct order.');
   }
 
@@ -33,14 +33,14 @@
       name: '孔明棋 V1：经典十字阵',
       description: '经典33孔十字棋盘，跳到只剩一颗。',
       instructions: '点击选中棋子，再点击空位跳跃，中间必须有棋子可跳。',
-      create: function create() { return VO_CREATE_V1(); }
+      create: function create() { return createPSV1(); }
     })
     .register({
       id: 'peg-solitaire-v2',
       name: '孔明棋 V2：计时挑战',
       description: '更大棋盘限时完成，考验你的规划能力！',
       instructions: '60秒内尽可能消除更多棋子，剩余越少得分越高。',
-      create: function create() { return VO_CREATE_V2(); }
+      create: function create() { return createPSV2(); }
     });
 
   const host = new GameHost(elements);

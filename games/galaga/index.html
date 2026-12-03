@@ -1,21 +1,47 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Galaga射击系列</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #f59e0b;background:transparent;color:#f59e0b;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>♟️ Galaga射击系列</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
-<script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#f59e0b',ICON='♟️',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;frame();}
-var score=0,turn=0,res=4,left=15;
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('回合 '+turn+'  资源 '+res+'  得分 '+score,12,28);ctx.fillStyle=COLOR;ctx.fillRect(30,74,300,220);ctx.fillStyle='#fff';ctx.font='42px sans-serif';ctx.textAlign='center';ctx.fillText('⚑ '+score,180,200);ctx.font='14px sans-serif';ctx.fillText('左半扩张 +8 / 右半防守 +2',180,250);}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;left--;turn++;if(x<180){if(res>0){res--;score+=8;}}else{if(res<8){res+=2;score+=3;}}frame();if(left===0){MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}});
-restart();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>Galaga 蜜蜂飞行射击</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a2e;color:#fff;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;height:100vh;overflow:hidden}
+#top-bar{display:flex;gap:12px;align-items:center;padding:10px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-block;padding:6px 14px;border:2px solid #00ffcc;border-radius:6px;background:transparent;color:#00ffcc;font-size:14px;cursor:pointer;font-family:inherit;transition:all .2s}
+.btn:hover,.btn.active{background:#00ffcc;color:#0a0a2e;font-weight:bold}
+#score-panel{display:flex;gap:20px;font-size:15px;color:#ffd700}
+canvas{display:block;margin-top:4px;border:2px solid #00ffcc;border-radius:4px;image-rendering:pixelated}
+#overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,20,0.85);z-index:10}
+#overlay h1{font-size:28px;color:#00ffcc;margin-bottom:10px}
+#overlay p{font-size:16px;color:#ccc;margin:6px 0;text-align:center;max-width:400px}
+#overlay .big{font-size:22px;color:#ffd700}
+.red{color:#ff4444}
+.green{color:#44ff88}
+#overlay .hint{font-size:13px;color:#888;margin-top:10px}
+
+canvas{max-width:100%;height:auto;touch-action:none}
+</style>
+</head>
+<body>
+<div id="top-bar">
+  <button class="btn active" id="btn-v1">V1 经典模式</button>
+  <button class="btn" id="btn-v2">V2 极速模式</button>
+  <div id="score-panel">
+    <span>分数: <b id="score-display">0</b></span>
+    <span>波次: <b id="wave-display">1</b></span>
+    <span>最高分: <b id="best-display">0</b></span>
+  </div>
+</div>
+<canvas id="gameCanvas"></canvas>
+<div id="overlay">
+  <h1>🐝 Galaga 蜜蜂飞行射击</h1>
+  <p>V1 经典模式：5行×8列敌机阵列，护盾保护，标准节奏</p>
+  <p class="green big">V2 极速模式：无护盾，敌人更快更密集，分数双倍！</p>
+  <p class="red">← → 移动 &nbsp; 空格 射击 &nbsp; Enter 开始</p>
+  <p class="hint">护盾可抵挡3次攻击（V1）&nbsp;|&nbsp; 击落全部敌机进入下一波</p>
+</div>
+<script src="js/galaga.js"></script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>

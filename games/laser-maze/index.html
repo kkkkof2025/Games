@@ -1,24 +1,43 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>激光迷宫系列</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
-h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
-button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>🎯 激光迷宫系列</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400" tabindex="0"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
-<script>
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-const COLOR='#8b5cf6',ICON='🎯',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;place();frame();timer=setInterval(tick,1000);}
-let score=0,left=30,target=null,timer=null;
-function place(){target={x:30+Math.random()*300,y:60+Math.random()*340};}
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);if(target){ctx.fillStyle=COLOR;ctx.beginPath();ctx.arc(target.x,target.y,26,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText(ICON,target.x,target.y+7);}ctx.fillStyle='#e8eefc';ctx.font='15px sans-serif';ctx.textAlign='left';ctx.fillText('分数 '+score+'   剩余 '+left+'s',12,24);}
-function tick(){left--;if(left<=0){clearInterval(timer);over();}else frame();}
-function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}
-cv.onclick=e=>{if(!target||left<=0)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<30){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}};
-restart();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <title>激光迷宫系列</title>
+  <style>
+    :root { --bg: #0a0a0a; --fg: #f1f5f9; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .container { text-align: center; }
+    h1 { margin: 0 0 15px; }
+    .controls { margin: 15px 0; }
+    button { padding: 8px 16px; margin: 5px; font-size: 14px; cursor: pointer; background: #3b82f6; color: white; border: none; border-radius: 6px; }
+    .version-btn { background: #475569; }
+    .version-btn.active { background: #3b82f6; }
+    canvas { border: 2px solid #334155; border-radius: 8px; display: block; margin: 0 auto; max-width: 100%; touch-action: none; }
+    .score { font-size: 24px; margin: 10px 0; }
+    .best { font-size: 14px; color: #94a3b8; }
+    .level { font-size: 18px; color: #22c55e; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💡 激光迷宫系列</h1>
+    <div class="controls">
+      <button class="version-btn active" onclick="loadVersion(1)">V1: 镜面模式</button>
+      <button class="version-btn" onclick="loadVersion(2)">V2: 多色模式</button>
+    </div>
+    <div class="score">分数: <span id="score">0</span></div>
+    <div class="level">关卡: <span id="level">1</span></div>
+    <div class="best">最高分: <span id="best">0</span></div>
+    <canvas id="gameCanvas" width="500" height="500"></canvas>
+    <div class="controls">
+      <button onclick="startGame()">开始</button>
+      <button onclick="resetGame()">重置</button>
+      <button onclick="nextLevel()">下一关</button>
+    </div>
+    <p>点击镜子旋转，引导激光到目标！</p>
+  </div>
+  <script src="js/game.js"></script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>

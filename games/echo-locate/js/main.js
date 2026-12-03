@@ -2,10 +2,10 @@
   const ns = global.GameArcade || {};
   const GameRegistry = ns.GameRegistry;
   const GameHost = ns.GameHost;
-  const createEchoV1 = ns;
-  const createEchoV2 = ns;
+  const createEchoV1 = ns.createEchoV1;
+  const createEchoV2 = ns.createEchoV2;
 
-  if (!GameRegistry || !GameHost || !VO_CREATE_V1 || !VO_CREATE_V2) {
+  if (!GameRegistry || !GameHost || !createEchoV1 || !createEchoV2) {
     throw new Error('Scripts failed to load in correct order.');
   }
 
@@ -33,14 +33,14 @@
       name: '回声定位 V1：单目标',
       description: '用声波脉冲定位隐藏目标的位置。',
       instructions: '点击发送声波，回声强度指示目标距离。越近回声越强。',
-      create: function create() { return VO_CREATE_V1(); }
+      create: function create() { return createEchoV1(); }
     })
     .register({
       id: 'echo-locate-v2',
       name: '回声定位 V2：多目标',
       description: '同时定位多个目标，挑战你的空间感知！',
       instructions: '多个隐藏目标，用有限次脉冲全部找出。',
-      create: function create() { return VO_CREATE_V2(); }
+      create: function create() { return createEchoV2(); }
     });
 
   const host = new GameHost(elements);

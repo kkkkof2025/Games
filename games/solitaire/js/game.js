@@ -21,7 +21,7 @@
     bestV2 = parseInt(localStorage.getItem('best-solitaire-v2-coin') || '0');
     setupEventListeners();
     newGame();
-    requestAnimationFrame(draw);
+    requestAnimationFrame(render);
   }
 
   function makeDeck() {
@@ -172,7 +172,7 @@
     ctx.fillText(card.val === 1 ? 'A' : card.val === 11 ? 'J' : card.val === 12 ? 'Q' : card.val === 13 ? 'K' : card.val, x + CW - 5, y + CH - 6);
   }
 
-  function draw() {
+  function render() {
     ctx.fillStyle = '#0d6e3f';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     for (let r = 0; r < 24; r++) for (let c = 0; c < 32; c++) { ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(c * 22, r * 22, 22, 22); }
@@ -217,7 +217,7 @@
         ty += (card.faceUp ? CH * 0.25 : CH * 0.18) + GAP;
       }
     }
-    requestAnimationFrame(draw);
+    requestAnimationFrame(render);
   }
 
   init();

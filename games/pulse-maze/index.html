@@ -1,22 +1,190 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>脉冲迷宫系列</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #10b981;background:transparent;color:#10b981;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>🧠 脉冲迷宫系列</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>脉冲迷宫</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#00ffcc;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.3rem;margin:8px 0 4px;text-shadow:0 0 15px #00ffcc88}
+.sub{font-size:.75rem;color:#6b9f99;margin-bottom:6px}
+.btn-row{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;justify-content:center}
+button{background:#0a0a1a;border:1px solid #00ffcc44;color:#00ffcc;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:.78rem;transition:all .2s;font-family:inherit}
+button:hover{background:#00ffcc22}
+button.active{background:#00ffcc33;border-color:#00ffcc}
+button:disabled{opacity:.4;cursor:default}
+.info-bar{display:flex;gap:14px;font-size:.78rem;color:#6b9f99;margin-bottom:6px}
+.info-bar b{color:#00ffcc}
+canvas{border:2px solid #00ffcc33;border-radius:8px;max-width:100%;touch-action:none}
+.msg{height:22px;font-size:.78rem;color:#00ffcc;margin-top:4px;text-align:center}
+</style>
+</head>
+<body>
+<h1>⚡ 脉冲迷宫</h1>
+<div class="sub">从起点到终点，引导脉冲在迷宫中传播！</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
+<button id="bv2" onclick="setVer(2)">V2 混沌</button>
+<button onclick="resetGame()">重置</button>
+<button onclick="showHint()" style="border-color:#ffc857;color:#ffc857">💡 提示</button>
+</div>
+<div class="info-bar">
+<span>关卡 <b id="lvl">1</b></span>
+<span>步数 <b id="moves">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">点击放置脉冲引导器，引导脉冲到达终点</div>
 <script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#10b981',ICON='🧠',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;init();}
-var emo=['🎈','🍎','🌟','🎲','🧩','🎨','⚽','🎵'];var cards=[],open=[],score=0,left=45,timer=null;
-function init(){cards=emo.concat(emo).sort(function(){return Math.random()-.5});open=[];score=0;left=45;render();clearInterval(timer);timer=setInterval(function(){left--;if(left<=0){clearInterval(timer);MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}else render();},1000);}
-function render(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('配对 '+score+'  剩余 '+left+'s',12,28);cards.forEach(function(c,i){var x=18+(i%4)*82,y=46+Math.floor(i/4)*82;var show=open.indexOf(i)>=0||open.some(function(j){return cards[j]===c&&j<i&&open.indexOf(j)>=0});ctx.fillStyle=show?'#1e293b':COLOR;ctx.fillRect(x,y,72,72);ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(show?c:'?',x+36,y+48);});}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;var i=Math.floor((y-46)/82)*4+Math.floor((x-18)/82);if(i<0||i>=16||open.indexOf(i)>=0)return;open.push(i);if(open.length===2){if(cards[open[0]]===cards[open[1]])score+=10;open=[];}render();});
-restart();
-</script></body></html>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-pulse-maze';
+let W,H,ver=1,level=1,moves=0,grid=[],COLS=ROWS=9;
+let pulse=null,path=[],walls=[],start={x:0,y:0},end={x:0,y:0};
+let hints=3,animId=null,gameState='placing';
+
+function setVer(v){
+  ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bv'+v).classList.add('active');resetGame();
+}
+function resetGame(){
+  if(animId)cancelAnimationFrame(animId);animId=null;
+  let s=Math.min(window.innerWidth-20,420);W=c.width=s;H=c.height=s;
+  let C=COLS=ROWS=ver===1?9:11;
+  grid=[];walls=[];path=[];pulse=null;gameState='placing';moves=0;
+  level=1;hints=3;
+  generateMaze();
+  draw();
+  document.getElementById('lvl').textContent=level;
+  document.getElementById('moves').textContent=moves;
+  document.getElementById('msg').textContent='点击放置脉冲引导器，引导脉冲到达终点';
+}
+function generateMaze(){
+  let C=COLS;walls=[];
+  // walls = array of {x1,y1,x2,y2}
+  // generate random walls (not blocking start/end)
+  let wCount=ver===1?8:15;
+  for(let i=0;i<wCount;i++){
+    let o=Math.random()<0.5?'h':'v';
+    if(o==='h'){
+      let r=1+Math.floor(Math.random()*(ROWS-2));
+      let c1=Math.floor(Math.random()*(C-2)),c2=c1+1+Math.floor(Math.random()*(C-c1-2));
+      walls.push({x1:c1,y1:r,x2:c2,y2:r});
+    }else{
+      let col=1+Math.floor(Math.random()*(C-2));
+      let r1=Math.floor(Math.random()*(ROWS-2)),r2=r1+1+Math.floor(Math.random()*(ROWS-r1-2));
+      walls.push({x1:col,y1:r1,x2:col,y2:r2});
+    }
+  }
+  start={x:0,y:Math.floor(C/2)};
+  end={x:C-1,y:Math.floor(C/2)};
+}
+c.addEventListener('click',e=>{
+  if(gameState!=='placing')return;
+  let rect=c.getBoundingClientRect();
+  let mx=(e.clientX-rect.left)*(W/rect.width);
+  let my=(e.clientY-rect.top)*(H/rect.height);
+  let gs=W/COLS;
+  let gx=Math.floor(mx/gs),gy=Math.floor(my/gs);
+  if(gx===start.x&&gy===start.y)return;
+  if(gx===end.x&&gy===end.y)return;
+  // place guide
+  for(let p of path)if(p.x===gx&&p.y===gy)return;
+  path.push({x:gx,y:gy});
+  moves++;
+  document.getElementById('moves').textContent=moves;
+  draw();
+});
+document.addEventListener('keydown',e=>{
+  if(e.code==='Enter'||e.code==='Space'){e.preventDefault();startPulse();}
+});
+function startPulse(){
+  if(path.length===0||gameState!=='placing')return;
+  gameState='running';
+  pulse={x:start.x,y:start.y,target:0,phase:'moving',t:0};
+  animatePulse();
+}
+function animatePulse(){
+  if(gameState!=='running')return;
+  let gs=W/COLS;
+  pulse.t+=0.04;
+  if(pulse.t>=1){
+    pulse.t=0;
+    if(pulse.target>=path.length){
+      // arrived at end?
+      if(pulse.x===end.x&&pulse.y===end.y){nextLevel();return;}
+      // move to next path point
+      if(pulse.target<path.length){
+        pulse.x=path[pulse.target].x;pulse.y=path[pulse.target].y;
+        pulse.target++;
+      }
+    }else{
+      pulse.x=path[pulse.target].x;pulse.y=path[pulse.target].y;
+      pulse.target++;
+    }
+  }
+  // check if reached end
+  if(pulse.x===end.x&&pulse.y===end.y){
+    nextLevel();return;
+  }
+  draw();
+  animId=requestAnimationFrame(animatePulse);
+}
+function nextLevel(){
+  gameState='placing';
+  level++;
+  path=[];moves=0;
+  generateMaze();
+  document.getElementById('lvl').textContent=level;
+  document.getElementById('moves').textContent=0;
+  document.getElementById('msg').textContent='🎉 通关！进入第'+level+'关';
+  draw();
+  let prev=parseInt(localStorage.getItem(BK)||'0');
+  if(level>prev){localStorage.setItem(BK,level);document.getElementById('bst').textContent=level;}
+}
+function showHint(){
+  if(hints<=0)return;hints--;
+  document.getElementById('msg').textContent='💡 提示剩余'+hints+'次 - 观察墙上缺口';
+}
+function draw(){
+  let gs=W/COLS;
+  ctx.fillStyle='#0a0a1a';ctx.fillRect(0,0,W,H);
+  // draw grid
+  ctx.strokeStyle='#1a2a3a';ctx.lineWidth=0.5;
+  for(let i=0;i<=COLS;i++){ctx.beginPath();ctx.moveTo(i*gs,0);ctx.lineTo(i*gs,H);ctx.stroke();}
+  for(let i=0;i<=ROWS;i++){ctx.beginPath();ctx.moveTo(0,i*gs);ctx.lineTo(W,i*gs);ctx.stroke();}
+  // draw walls
+  ctx.strokeStyle='#00ffcc';ctx.lineWidth=3;
+  for(let w of walls){
+    ctx.beginPath();ctx.moveTo(w.x1*gs+gs/2,w.y1*gs);ctx.lineTo(w.x2*gs+gs/2,w.y2*gs);ctx.stroke();
+  }
+  // draw path guides
+  for(let i=0;i<path.length;i++){
+    let p=path[i];
+    ctx.beginPath();ctx.arc(p.x*gs+gs/2,p.y*gs+gs/2,gs*0.25,0,Math.PI*2);
+    ctx.fillStyle='#00ffcc44';ctx.fill();
+    ctx.fillStyle='#00ffcc';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(i+1,p.x*gs+gs/2,p.y*gs+gs/2);
+  }
+  // draw start
+  ctx.fillStyle='#22c55e';ctx.shadowColor='#22c55e';ctx.shadowBlur=10;
+  ctx.fillRect(start.x*gs+2,start.y*gs+2,gs-4,gs-4);ctx.shadowBlur=0;
+  ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('起点',start.x*gs+gs/2,start.y*gs+gs/2);
+  // draw end
+  ctx.fillStyle='#ef4444';ctx.shadowColor='#ef4444';ctx.shadowBlur=10;
+  ctx.fillRect(end.x*gs+2,end.y*gs+2,gs-4,gs-4);ctx.shadowBlur=0;
+  ctx.fillStyle='#fff';ctx.fillText('终点',end.x*gs+gs/2,end.y*gs+gs/2);
+  // draw pulse
+  if(pulse&&gameState==='running'){
+    let px=pulse.x*gs+gs/2,py=pulse.y*gs+gs/2;
+    ctx.beginPath();ctx.arc(px,py,gs*0.3+Math.sin(pulse.t*Math.PI*2)*gs*0.05,0,Math.PI*2);
+    ctx.fillStyle='#00ffcc';ctx.shadowColor='#00ffcc';ctx.shadowBlur=15;ctx.fill();ctx.shadowBlur=0;
+  }
+}
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';
+resetGame();
+</script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>

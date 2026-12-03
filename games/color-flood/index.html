@@ -1,24 +1,102 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>颜色洪流系列</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>🎯 颜色洪流系列</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>颜色洪流 - Color Flood</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#fff;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{font-size:1.4rem;margin:12px 0 6px;color:#fbbf24;text-shadow:0 0 20px #fbbf2488}
+.sub{font-size:.8rem;color:#666;margin-bottom:10px}
+.btn-row{display:flex;gap:8px;margin-bottom:10px}
+button{background:#111;border:1px solid #fbbf2444;color:#fbbf24;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.85rem}
+button.active{background:#fbbf2433;border-color:#fbbf24}
+.info-bar{display:flex;gap:16px;font-size:.8rem;color:#888;margin-bottom:8px}
+.info-bar span b{color:#fbbf24}
+canvas{border:2px solid #fbbf2433;border-radius:8px;max-width:100%}
+.msg{height:24px;font-size:.8rem;color:#fbbf24;margin-top:6px;text-align:center}
+
+canvas{max-width:100%;height:auto;touch-action:none}
+</style>
+</head>
+<body>
+<h1>🌊 颜色洪流</h1>
+<div class="sub">点击底部颜色改变连通区域，全部变同色过关！V1经典 V2极速（60秒）</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
+<button id="bv2" onclick="setVer(2)">V2 极速</button>
+</div>
+<div class="info-bar">
+<span>步数 <b id="sc">0</b></span>
+<span>等级 <b id="lvl">1</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg"></div>
 <script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#8b5cf6',ICON='🎯',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;place();frame();timer=setInterval(tick,1000);}
-let score=0,left=30,target=null,timer=null;
-function place(){target={x:24+Math.random()*280,y:56+Math.random()*300};}
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);if(target){ctx.fillStyle=COLOR;ctx.beginPath();ctx.arc(target.x,target.y,30,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText(ICON,target.x,target.y+8);}ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.textAlign='left';ctx.fillText('得分 '+score+'  剩余 '+left+'s',12,28);}
-function tick(){left--;if(left<=0){clearInterval(timer);over();}else frame();}
-function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(!target||left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<38){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}});
-restart();
-</script></body></html>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-color-flood-v2';
+const COLORS=['#e53e3e','#3b82f6','#22c55e','#eab308','#8b5cf6','#ec4899'];
+let W,H,SZ=14,G[][],startColor,score=0,lvl=1,ver=1,playing=false,timeLeft=60,timer=null;
+function setVer(v){ver=v;document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+document.getElementById('bv'+v).classList.add('active');
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();}
+function init(){
+if(timer)clearInterval(timer);
+let ms=Math.min(window.innerWidth-30,420);c.width=ms;c.height=ms;
+W=c.width;H=c.height;SZ=ver===1?14:12;
+let cols=Math.floor(W/SZ),rows=Math.floor(H/SZ);
+G=[];for(let r=0;r<rows;r++){let row=[];for(let cc=0;cc<cols;cc++)row.push(Math.floor(Math.random()*COLORS.length));G.push(row);}
+startColor=G[0][0];score=0;timeLeft=60;playing=true;
+if(ver===2)timer=setInterval(()=>{timeLeft--;if(timeLeft<=0){playing=false;document.getElementById('msg').textContent='⏱ 时间到！步数 '+score;
+let prev=parseInt(localStorage.getItem(BK)||'9999');
+if(score<prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score+' (新纪录)');}},1000);
+document.getElementById('sc').textContent=score;document.getElementById('lvl').textContent=lvl;
+document.getElementById('msg').textContent='';draw();drawColors();}
+function getRegion(color){let visited=new Set(),stack=[[0,0]],rows=G.length,cols=G[0].length;
+while(stack.length){let[r,cc]=stack.pop();let key=r+','+cc;
+if(visited.has(key)||r<0||r>=rows||cc<0||cc>=cols||G[r][cc]!==color)continue;
+visited.add(key);stack.push([r-1,cc],[r+1,cc],[r,cc-1],[r,cc+1]);}
+return [...visited].map(k=>{let[r,cc]=k.split(',').map(Number);return[r,cc];});}
+function flood(newColor){
+if(newColor===startColor)return;
+let region=getRegion(startColor);
+region.forEach(([r,cc])=>G[r][cc]=newColor);
+startColor=newColor;score++;
+document.getElementById('sc').textContent=score;
+if(ver===2)document.getElementById('msg').textContent='⏱ '+timeLeft+'秒';
+let allSame=true;for(let row of G)for(let v of row)if(v!==startColor){allSame=false;break}
+if(allSame){
+lvl++;document.getElementById('lvl').textContent=lvl;
+if(ver===2)timeLeft=Math.max(30,60-lvl*5);
+document.getElementById('msg').textContent=`🎉 过关！步数 ${score}`;
+if(score>0){let prev=parseInt(localStorage.getItem(BK)||'9999');if(score<prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score;}}
+setTimeout(init,1500);}
+draw();}
+function draw(){
+let rows=G.length,cols=G[0].length,SZc=c.width/cols;
+ctx.clearRect(0,0,c.width,c.height);
+for(let r=0;r<rows;r++)for(let cc=0;cc<cols;cc++){
+ctx.fillStyle=COLORS[G[r][cc]];ctx.fillRect(cc*SZc,r*SZc,SZc,SZc);}
+ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=0.5;
+for(let r=0;r<rows;r++)for(let cc=0;cc<cols;cc++)ctx.strokeRect(cc*SZc,r*SZc,SZc,SZc);}
+function drawColors(){
+let h=50,sy=c.height+10;
+ctx.clearRect(0,c.height,c.width,h+30);
+let cw=c.width/COLORS.length;
+COLORS.forEach((col,i)=>{
+ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=8;
+ctx.beginPath();ctx.roundRect(i*cw+4,sy,cw-8,h,6);ctx.fill();
+ctx.shadowBlur=0;
+ctx.canvas.style.cursor='pointer';});}
+c.addEventListener('click',e=>{
+if(!playing)return;
+let my=e.offsetY;
+if(my>c.height){let cw=c.width/COLORS.length;let idx=Math.floor(e.offsetX/cw);if(idx>=0&&idx<COLORS.length)flood(idx);}
+});
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();
+</script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>

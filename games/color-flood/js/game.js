@@ -1,7 +1,7 @@
 ﻿// 颜色洪流
 window.loadGame = function(container, version) {
   const COLORS = ['#e53e3e','#3b82f6','#22c55e','#eab308','#8b5cf6','#ec4899'];
-  let W, H, SZ = 14, G = [][], startColor, score = 0, lvl = 1, ver = version, playing = false;
+  let W, H, SZ = 14, G = [], startColor, score = 0, lvl = 1, ver = version, playing = false;
   let canvas, ctx;
   function init() {
     const ms = Math.min(container.clientWidth, 420);

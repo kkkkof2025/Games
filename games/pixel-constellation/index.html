@@ -1,22 +1,47 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>像素星座 - Pixel Constellation</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #10b981;background:transparent;color:#10b981;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>🧠 像素星座 - Pixel Constellation</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
-<script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#10b981',ICON='🧠',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;init();}
-var emo=['🎈','🍎','🌟','🎲','🧩','🎨','⚽','🎵'];var cards=[],open=[],score=0,left=45,timer=null;
-function init(){cards=emo.concat(emo).sort(function(){return Math.random()-.5});open=[];score=0;left=45;render();clearInterval(timer);timer=setInterval(function(){left--;if(left<=0){clearInterval(timer);MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}else render();},1000);}
-function render(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('配对 '+score+'  剩余 '+left+'s',12,28);cards.forEach(function(c,i){var x=18+(i%4)*82,y=46+Math.floor(i/4)*82;var show=open.indexOf(i)>=0||open.some(function(j){return cards[j]===c&&j<i&&open.indexOf(j)>=0});ctx.fillStyle=show?'#1e293b':COLOR;ctx.fillRect(x,y,72,72);ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(show?c:'?',x+36,y+48);});}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;var i=Math.floor((y-46)/82)*4+Math.floor((x-18)/82);if(i<0||i>=16||open.indexOf(i)>=0)return;open.push(i);if(open.length===2){if(cards[open[0]]===cards[open[1]])score+=10;open=[];}render();});
-restart();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <title>像素星座 - Pixel Constellation</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="startScreen">
+  <h1>✨ 像素星座 Pixel Constellation</h1>
+  <p class="subtitle">连线形成星座，消除星云中的怪物</p>
+  <div class="mode-select">
+    <h2>选择模式</h2>
+    <button class="mode-btn" onclick="startGame(1)">⭐ V1 连线模式</button>
+    <button class="mode-btn" onclick="startGame(2)">🌌 V2 守护模式</button>
+  </div>
+  <div class="controls">
+    <h3>操作说明</h3>
+    <p>点击连线星星消除敌人 | 连线越长得分越高</p>
+  </div>
+  <div class="best-score" id="bestDisplay">最高分: 0</div>
+</div>
+
+<div id="gameScreen" style="display:none;">
+  <div id="hud">
+    <span>分数: <b id="scoreDisplay">0</b></span>
+    <span>模式: <b id="modeDisplay">连线</b></span>
+    <span>关卡: <b id="levelDisplay">1</b></span>
+    <span>最高分: <b id="topDisplay">0</b></span>
+  </div>
+  <canvas id="gameCanvas" width="480" height="640"></canvas>
+  <div id="overlay" style="display:none;"></div>
+  <div id="controlsHint">点击星星连线 | 消除怪物得分 | R 重开</div>
+</div>
+
+<div id="endScreen" style="display:none;">
+  <h1 id="endTitle">游戏结束</h1>
+  <p>最终得分: <b id="finalScore">0</b></p>
+  <p>最高分: <b id="finalBest">0</b></p>
+  <button onclick="backToMenu()">返回主菜单</button>
+</div>
+
+<script src="js/game.js"></script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>

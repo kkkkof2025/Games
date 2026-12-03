@@ -30,7 +30,7 @@
     let player, qix;
     let isDrawing, drawStart, currentLine;
     let score, lives, level;
-    let gameLoop, isRunning, isPaused;
+    let mainLoop, isRunning, isPaused;
     let setHud, setStatus, setInstruction;
     let animationId;
 
@@ -574,7 +574,7 @@
       setStatus('游戏中 - 方向键移动，空格画线');
 
       // 游戏主循环
-      function gameLoop() {
+      function gameLoopA() {
         if (!isRunning) return;
 
         movePlayer();
@@ -596,7 +596,7 @@
         setStatus('已暂停');
       } else {
         setStatus('游戏中 - 方向键移动，空格画线');
-        function gameLoop() {
+        function gameLoopB() {
           if (!isRunning) return;
 
           movePlayer();

@@ -1,21 +1,596 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>记忆序列系列</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #f59e0b;background:transparent;color:#f59e0b;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>♟️ 记忆序列系列</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
-<script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#f59e0b',ICON='♟️',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;frame();}
-var score=0,turn=0,res=4,left=15;
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('回合 '+turn+'  资源 '+res+'  得分 '+score,12,28);ctx.fillStyle=COLOR;ctx.fillRect(30,74,300,220);ctx.fillStyle='#fff';ctx.font='42px sans-serif';ctx.textAlign='center';ctx.fillText('⚑ '+score,180,200);ctx.font='14px sans-serif';ctx.fillText('左半扩张 +8 / 右半防守 +2',180,250);}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;left--;turn++;if(x<180){if(res>0){res--;score+=8;}}else{if(res<8){res+=2;score+=3;}}frame();if(left===0){MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}});
-restart();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+    <title>记忆序列 🧩</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0f172a;
+            color: #a78bfa;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(167, 139, 250, 0.5);
+        }
+
+        .subtitle {
+            color: #64748b;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        #menuScreen, #gameScreen, #gameOverScreen {
+            display: none;
+        }
+
+        #menuScreen.active, #gameScreen.active, #gameOverScreen.active {
+            display: block;
+        }
+
+        .mode-button {
+            display: block;
+            width: 80%;
+            max-width: 400px;
+            margin: 15px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e293b, #334155);
+            border: 2px solid #a78bfa;
+            border-radius: 15px;
+            color: #a78bfa;
+            font-size: 1.3em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-button:hover {
+            background: linear-gradient(135deg, #334155, #475569);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(167, 139, 250, 0.3);
+        }
+
+        .mode-button .mode-desc {
+            font-size: 0.6em;
+            color: #94a3b8;
+            margin-top: 8px;
+        }
+
+        #gameCanvas {
+            background: #1e293b;
+            border-radius: 15px;
+            border: 2px solid #334155;
+            display: block;
+            margin: 20px auto;
+            touch-action: none;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .info-item {
+            background: #1e293b;
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            min-width: 120px;
+            margin: 5px;
+        }
+
+        .info-label {
+            color: #64748b;
+            font-size: 0.9em;
+        }
+
+        .info-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #a78bfa;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            margin: 10px;
+            background: #1e293b;
+            border: 2px solid #a78bfa;
+            color: #a78bfa;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #334155;
+            transform: translateY(-2px);
+        }
+
+        #message {
+            font-size: 1.5em;
+            margin: 20px 0;
+            min-height: 40px;
+            color: #e2e8f0;
+        }
+
+        .lives {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .life {
+            width: 30px;
+            height: 30px;
+            background: #ef4444;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .life.lost {
+            background: #374151;
+            opacity: 0.3;
+        }
+
+        #timer {
+            font-size: 2em;
+            font-weight: bold;
+            color: #a78bfa;
+            margin: 10px 0;
+        }
+
+        #timer.warning {
+            color: #ef4444;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .game-over-stats {
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #a78bfa;
+            margin: 20px 0;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 15px 0;
+            font-size: 1.2em;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+        }
+
+        .stat-value {
+            color: #a78bfa;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8em; }
+            #gameCanvas { max-width: 95vw; }
+            .game-info { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="menuScreen" class="active">
+            <h1>🧩 记忆序列</h1>
+            <p class="subtitle">考验你的记忆力！</p>
+            <button class="mode-button" onclick="startGame('classic')">
+                🎯 经典模式
+                <div class="mode-desc">4×4网格 | 3次机会 | 逐步挑战</div>
+            </button>
+            <button class="mode-button" onclick="startGame('speed')">
+                ⚡ 极速模式
+                <div class="mode-desc">网格扩大 | 30秒限时 | 紧张刺激</div>
+            </button>
+        </div>
+
+        <div id="gameScreen">
+            <div class="game-info">
+                <div class="info-item">
+                    <div class="info-label">分数</div>
+                    <div class="info-value" id="score">0</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">关卡</div>
+                    <div class="info-value" id="level">1</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">最高分</div>
+                    <div class="info-value" id="highScore">0</div>
+                </div>
+            </div>
+
+            <div id="timer" style="display: none;">30</div>
+            
+            <div class="lives" id="livesContainer">
+                <div class="life" id="life1"></div>
+                <div class="life" id="life2"></div>
+                <div class="life" id="life3"></div>
+            </div>
+
+            <canvas id="gameCanvas"></canvas>
+            
+            <div id="message">准备开始...</div>
+            
+            <button class="btn" onclick="backToMenu()">返回菜单</button>
+        </div>
+
+        <div id="gameOverScreen">
+            <h1>游戏结束</h1>
+            <div class="game-over-stats">
+                <div class="stat-row">
+                    <span class="stat-label">最终分数</span>
+                    <span class="stat-value" id="finalScore">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">到达关卡</span>
+                    <span class="stat-value" id="finalLevel">1</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">最高分</span>
+                    <span class="stat-value" id="finalHighScore">0</span>
+                </div>
+            </div>
+            <button class="btn" onclick="restartGame()">再来一局</button>
+            <button class="btn" onclick="backToMenu()">返回菜单</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let gameMode = 'classic';
+        let gridSize = 4;
+        let sequence = [];
+        let playerInput = [];
+        let currentStep = 0;
+        let score = 0;
+        let level = 1;
+        let lives = 3;
+        let highScore = parseInt(localStorage.getItem('best-memory-sequence')) || 0;
+        let gameState = 'idle';
+        let timer = 30;
+        let timerInterval = null;
+        let audioContext = null;
+        
+        const COLORS = {
+            bg: '#0f172a',
+            grid: '#1e293b',
+            tile: '#334155',
+            tileHover: '#475569',
+            lit: ['#ef4444', '#22c55e', '#3b82f6', '#eab308', '#a855f7', '#ec4899', '#14b8a6', '#f97316'],
+            text: '#a78bfa',
+            dim: '#64748b'
+        };
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playBeep(frequency, duration = 200) {
+            initAudio();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration / 1000);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration / 1000);
+        }
+
+        function resizeCanvas() {
+            const container = document.getElementById('gameContainer');
+            const maxSize = Math.min(container.clientWidth - 40, 500);
+            const size = Math.floor(maxSize / gridSize) * gridSize;
+            canvas.width = size;
+            canvas.height = size;
+            drawGrid();
+        }
+
+        function drawGrid() {
+            const cellSize = canvas.width / gridSize;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let row = 0; row < gridSize; row++) {
+                for (let col = 0; col < gridSize; col++) {
+                    const x = col * cellSize;
+                    const y = row * cellSize;
+                    
+                    ctx.fillStyle = COLORS.tile;
+                    ctx.fillRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+                    ctx.strokeStyle = COLORS.grid;
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+                }
+            }
+        }
+
+        function lightUp(index, duration = 500) {
+            return new Promise(resolve => {
+                const cellSize = canvas.width / gridSize;
+                const row = Math.floor(index / gridSize);
+                const col = index % gridSize;
+                const x = col * cellSize;
+                const y = row * cellSize;
+                
+                ctx.fillStyle = COLORS.lit[index % COLORS.lit.length];
+                ctx.fillRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+                
+                playBeep(400 + (index * 100), duration);
+                
+                setTimeout(() => {
+                    ctx.fillStyle = COLORS.tile;
+                    ctx.fillRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+                    ctx.strokeStyle = COLORS.grid;
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+                    resolve();
+                }, duration);
+            });
+        }
+
+        function showMessage(text) {
+            document.getElementById('message').textContent = text;
+        }
+
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').textContent = level;
+            document.getElementById('highScore').textContent = highScore;
+            
+            for (let i = 1; i <= 3; i++) {
+                const lifeEl = document.getElementById('life' + i);
+                if (i <= lives) {
+                    lifeEl.classList.remove('lost');
+                } else {
+                    lifeEl.classList.add('lost');
+                }
+            }
+        }
+
+        function generateSequence() {
+            sequence = [];
+            for (let i = 0; i < level + 1; i++) {
+                sequence.push(Math.floor(Math.random() * (gridSize * gridSize)));
+            }
+        }
+
+        async function showSequence() {
+            gameState = 'showing';
+            showMessage('仔细观察...');
+            await new Promise(resolve => setTimeout(resolve, 800));
+            
+            for (let i = 0; i < sequence.length; i++) {
+                await lightUp(sequence[i], 600);
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+            
+            gameState = 'input';
+            playerInput = [];
+            currentStep = 0;
+            showMessage('你的回合！');
+        }
+
+        function getGridIndex(x, y) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const canvasX = (x - rect.left) * scaleX;
+            const canvasY = (y - rect.top) * scaleY;
+            
+            const cellSize = canvas.width / gridSize;
+            const col = Math.floor(canvasX / cellSize);
+            const row = Math.floor(canvasY / cellSize);
+            
+            if (row >= 0 && row < gridSize && col >= 0 && col < gridSize) {
+                return row * gridSize + col;
+            }
+            return -1;
+        }
+
+        async function handleClick(index) {
+            if (gameState !== 'input') return;
+            
+            await lightUp(index, 300);
+            playerInput.push(index);
+            
+            if (index === sequence[currentStep]) {
+                currentStep++;
+                
+                if (currentStep === sequence.length) {
+                    score += level * 10;
+                    level++;
+                    
+                    if (gameMode === 'speed') {
+                        timer = Math.min(timer + 2, 30);
+                        if (gridSize < 5) gridSize++;
+                        resizeCanvas();
+                    }
+                    
+                    if (score > highScore) {
+                        highScore = score;
+                        localStorage.setItem('best-memory-sequence', highScore);
+                    }
+                    
+                    updateUI();
+                    showMessage('正确！继续...');
+                    await new Promise(resolve => setTimeout(resolve, 800));
+                    generateSequence();
+                    showSequence();
+                }
+            } else {
+                lives--;
+                updateUI();
+                
+                if (lives <= 0) {
+                    endGame();
+                } else {
+                    showMessage('错误！重新开始本关');
+                    playerInput = [];
+                    currentStep = 0;
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    showSequence();
+                }
+            }
+        }
+
+        function startTimer() {
+            timer = 30;
+            document.getElementById('timer').style.display = 'block';
+            document.getElementById('timer').textContent = timer;
+            document.getElementById('timer').classList.remove('warning');
+            
+            timerInterval = setInterval(() => {
+                timer--;
+                document.getElementById('timer').textContent = timer;
+                
+                if (timer <= 10) {
+                    document.getElementById('timer').classList.add('warning');
+                }
+                
+                if (timer <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            document.getElementById('timer').style.display = 'none';
+        }
+
+        function startGame(mode) {
+            gameMode = mode;
+            gridSize = mode === 'classic' ? 4 : 3;
+            score = 0;
+            level = 1;
+            lives = 3;
+            sequence = [];
+            playerInput = [];
+            
+            document.getElementById('menuScreen').classList.remove('active');
+            document.getElementById('gameScreen').classList.add('active');
+            document.getElementById('gameOverScreen').classList.remove('active');
+            
+            document.getElementById('livesContainer').style.display = mode === 'classic' ? 'flex' : 'none';
+            document.getElementById('timer').style.display = mode === 'speed' ? 'block' : 'none';
+            
+            resizeCanvas();
+            updateUI();
+            
+            if (mode === 'speed') {
+                startTimer();
+            }
+            
+            generateSequence();
+            showSequence();
+        }
+
+        function endGame() {
+            gameState = 'gameover';
+            stopTimer();
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalLevel').textContent = level;
+            document.getElementById('finalHighScore').textContent = highScore;
+            
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('gameOverScreen').classList.add('active');
+        }
+
+        function restartGame() {
+            startGame(gameMode);
+        }
+
+        function backToMenu() {
+            stopTimer();
+            gameState = 'idle';
+            
+            document.getElementById('menuScreen').classList.add('active');
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('gameOverScreen').classList.remove('active');
+        }
+
+        canvas.addEventListener('click', (e) => {
+            const index = getGridIndex(e.clientX, e.clientY);
+            if (index >= 0) {
+                handleClick(index);
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (gameState !== 'input') return;
+            
+            const index = getGridIndex(e.clientX, e.clientY);
+            canvas.style.cursor = index >= 0 ? 'pointer' : 'default';
+        });
+
+        // Touch support
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const index = getGridIndex(touch.clientX, touch.clientY);
+            if (index >= 0) {
+                handleClick(index);
+            }
+        }, { passive: false });
+
+        window.addEventListener('resize', () => {
+            if (document.getElementById('gameScreen').classList.contains('active')) {
+                resizeCanvas();
+            }
+        });
+
+        updateUI();
+    </script>
+<script src="touch-bridge.js"></script>
+</body>
+</html>
