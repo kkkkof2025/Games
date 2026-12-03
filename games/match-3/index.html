@@ -1,76 +1,24 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>消消乐系列</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #2a1a3a 0%, #1a1a2a 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; color: #fff; }
-    .header { padding: 15px; text-align: center; width: 100%; background: rgba(0,0,0,0.3); }
-    .header h1 { font-size: 24px; margin-bottom: 5px; }
-    .game-info { display: flex; gap: 25px; padding: 10px; font-size: 16px; }
-    .version-tabs { display: flex; gap: 10px; margin: 10px 0; }
-    .version-tab { padding: 8px 20px; background: rgba(255,255,255,0.1); border: none; border-radius: 20px; color: #fff; cursor: pointer; }
-    .version-tab.active { background: #aa66ff; color: #000; }
-    .game-container { margin: 10px; }
-    canvas { border-radius: 10px; box-shadow: 0 0 30px rgba(170,102,255,0.3); }
-    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
-    .overlay.hidden { display: none; }
-    .overlay h2 { font-size: 36px; margin-bottom: 20px; }
-    .overlay p { font-size: 18px; margin: 10px; }
-    .btn { padding: 15px 50px; font-size: 20px; background: linear-gradient(135deg, #aa66ff, #8844dd); border: none; border-radius: 25px; color: #fff; cursor: pointer; margin: 15px; }
-    .btn:hover { transform: scale(1.05); }
-    .instructions { background: rgba(0,0,0,0.4); padding: 10px 20px; border-radius: 10px; margin-top: 10px; font-size: 13px; color: #aaa; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>💎 消消乐系列</h1>
-    <div class="game-info">
-      <span>分数: <span id="score">0</span></span>
-      <span>步数: <span id="moves">30</span></span>
-      <span>目标: <span id="target">1000</span></span>
-      <span>最高分: <span id="best">0</span></span>
-    </div>
-    <div class="version-tabs">
-      <button class="version-tab active" data-v="1">V1 经典模式</button>
-      <button class="version-tab" data-v="2">V2 无限模式</button>
-    </div>
-  </div>
-  <div class="game-container">
-    <canvas id="gameCanvas" width="400" height="400"></canvas>
-  </div>
-  <div class="overlay" id="overlay">
-    <h2>💎 消消乐</h2>
-    <p>交换宝石，三个以上连成线消除！</p>
-    <button class="btn" id="startBtn">开始游戏</button>
-  </div>
-  <div class="instructions">🎯 点击选择宝石 → 点击相邻宝石交换 | 三个以上消除 | R重开</div>
-  <script>
-const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
-let version=1,gameRunning=false,score=0,moves=30,target=1000,bestScore=parseInt(localStorage.getItem('best-match-3')||'0');
-document.getElementById('best').textContent=bestScore;
-const GRID_SIZE=8,CELL_SIZE=50,GEMS=['💎','🔶','🔷','💜','💚','❤️'];
-const COLORS=['#4488ff','#ff8844','#44ddff','#aa44ff','#44aa44','#ff4444'];
-let grid=[],selected=null,animating=false;
-function initGrid(){grid=[];for(let r=0;r<GRID_SIZE;r++){grid[r]=[];for(let c=0;c<GRID_SIZE;c++){let type;do{type=Math.floor(Math.random()*GEMS.length);}while(hasInitialMatch(r,c,type));grid[r][c]={type,emoji:GEMS[type],color:COLORS[type]};}}}
-function hasInitialMatch(r,c,type){if(c>=2&&grid[r][c-1]?.type===type&&grid[r][c-2]?.type===type)return true;if(r>=2&&grid[r-1]?.[c]?.type===type&&grid[r-2]?.[c]?.type===type)return true;return false;}
-function drawGrid(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#1a1a2a';ctx.fillRect(0,0,canvas.width,canvas.height);for(let r=0;r<GRID_SIZE;r++){for(let c=0;c<GRID_SIZE;c++){const x=c*CELL_SIZE+5,y=r*CELL_SIZE+5;ctx.fillStyle='rgba(255,255,255,0.05)';ctx.fillRect(x,y,CELL_SIZE-10,CELL_SIZE-10);if(grid[r][c]){ctx.font='32px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(grid[r][c].emoji,x+CELL_SIZE/2-5,y+CELL_SIZE/2);}}if(selected&&selected.r===r){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeRect(selected.c*CELL_SIZE+2,r*CELL_SIZE+2,CELL_SIZE-4,CELL_SIZE-4);}}}
-function checkMatches(){const matches=new Set();for(let r=0;r<GRID_SIZE;r++){for(let c=0;c<GRID_SIZE;c++){if(!grid[r][c])continue;if(c<GRID_SIZE-2&&grid[r][c].type===grid[r][c+1]?.type&&grid[r][c].type===grid[r][c+2]?.type){matches.add(`${r},${c}`);matches.add(`${r},${c+1}`);matches.add(`${r},${c+2}`);}if(r<GRID_SIZE-2&&grid[r][c].type===grid[r+1]?.[c]?.type&&grid[r][c].type===grid[r+2]?.[c]?.type){matches.add(`${r},${c}`);matches.add(`${r+1},${c}`);matches.add(`${r+2},${c}`);}}}return Array.from(matches).map(s=>{const[r,c]=s.split(',').map(Number);return{r,c};});}
-function removeMatches(matches){matches.forEach(({r,c})=>{grid[r][c]=null;});score+=matches.length*10;document.getElementById('score').textContent=score;}
-function dropGems(){let dropped=false;for(let c=0;c<GRID_SIZE;c++){for(let r=GRID_SIZE-1;r>=0;r--){if(!grid[r][c]){for(let rr=r-1;rr>=0;rr--){if(grid[rr][c]){grid[r][c]=grid[rr][c];grid[rr][c]=null;dropped=true;break;}}}}}for(let c=0;c<GRID_SIZE;c++){for(let r=0;r<GRID_SIZE;r++){if(!grid[r][c]){grid[r][c]={type:Math.floor(Math.random()*GEMS.length)};grid[r][c].emoji=GEMS[grid[r][c].type];grid[r][c].color=COLORS[grid[r][c].type];dropped=true;}}}return dropped;}
-function handleClick(e){if(animating||!gameRunning)return;const rect=canvas.getBoundingClientRect();const c=Math.floor((e.clientX-rect.left)/CELL_SIZE);const r=Math.floor((e.clientY-rect.top)/CELL_SIZE);if(r<0||r>=GRID_SIZE||c<0||c>=GRID_SIZE)return;if(!selected){selected={r,c};}else{const dr=Math.abs(selected.r-r),dc=Math.abs(selected.c-c);if((dr===1&&dc===0)||(dr===0&&dc===1)){const temp=grid[selected.r][selected.c];grid[selected.r][selected.c]=grid[r][c];grid[r][c]=temp;const matches=checkMatches();if(matches.length===0){grid[r][c]=grid[selected.r][selected.c];grid[selected.r][selected.c]=temp;}else{if(version===1){moves--;document.getElementById('moves').textContent=moves;}processMatches();}selected=null;}else{selected={r,c};}}}
-async function processMatches(){animating=true;let matches=checkMatches();while(matches.length>0){removeMatches(matches);drawGrid();await new Promise(r=>setTimeout(r,200));dropGems();drawGrid();await new Promise(r=>setTimeout(r,150));matches=checkMatches();}animating=false;if(version===1&&moves<=0)gameOver();if(score>=target&&version===1)winGame();}
-function gameOver(){gameRunning=false;if(score>bestScore){bestScore=score;localStorage.setItem('best-match-3',bestScore);document.getElementById('best').textContent=bestScore;}document.getElementById('overlay').classList.remove('hidden');document.querySelector('.overlay h2').textContent='游戏结束';document.querySelector('.overlay p').textContent='得分: '+score;}
-function winGame(){gameRunning=false;if(score>bestScore){bestScore=score;localStorage.setItem('best-match-3',bestScore);document.getElementById('best').textContent=bestScore;}document.getElementById('overlay').classList.remove('hidden');document.querySelector('.overlay h2').textContent='恭喜过关！';document.querySelector('.overlay p').textContent='得分: '+score;}
-function resetGame(){score=0;moves=30;target=1000;document.getElementById('score').textContent=score;document.getElementById('moves').textContent=moves;document.getElementById('target').textContent=target;initGrid();selected=null;animating=false;}
-function gameLoop(){drawGrid();requestAnimationFrame(gameLoop);}
-canvas.addEventListener('click',handleClick);
-document.addEventListener('keydown',(e)=>{if(e.code==='KeyR')resetGame();});
-document.querySelectorAll('.version-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.version-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');version=parseInt(t.dataset.v);if(version===2){moves=999;document.getElementById('moves').textContent='∞';}resetGame();});});
-document.getElementById('startBtn').addEventListener('click',()=>{gameRunning=true;resetGame();if(version===2){moves=999;document.getElementById('moves').textContent='∞';}document.getElementById('overlay').classList.add('hidden');});
-resetGame();gameLoop();
-  </script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>消消乐系列</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>🎯 消消乐系列</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#8b5cf6',ICON='🎯',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;place();frame();timer=setInterval(tick,1000);}
+let score=0,left=30,target=null,timer=null;
+function place(){target={x:24+Math.random()*280,y:56+Math.random()*300};}
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);if(target){ctx.fillStyle=COLOR;ctx.beginPath();ctx.arc(target.x,target.y,30,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText(ICON,target.x,target.y+8);}ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.textAlign='left';ctx.fillText('得分 '+score+'  剩余 '+left+'s',12,28);}
+function tick(){left--;if(left<=0){clearInterval(timer);over();}else frame();}
+function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(!target||left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<38){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}});
+restart();
+</script></body></html>
