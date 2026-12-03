@@ -60,7 +60,34 @@
     c.addEventListener('pointerleave', end);
   }
 
-  function boot() { setTimeout(bind, 80); }
+  // 兜底：内联 onclick 调用的全局函数若缺失（原版 IIFE 未暴露），提供样式切换 + 触发内部监听
+  function installOnclickFallbacks() {
+    var names = new Set();
+    document.querySelectorAll('[onclick]').forEach(function (el) {
+      var m = String(el.getAttribute('onclick')).match(/^\s*([A-Za-z_$][\w$]*)\s*\(/);
+      if (m && typeof window[m[1]] !== 'function') names.add(m[1]);
+    });
+    names.forEach(function (name) {
+      window[name] = function (n) {
+        // 若按钮带 id，切换 active 样式（常见版本切换模式）
+        var btn = document.querySelector('[onclick*="' + name + '("]');
+        if (btn && /switch|setVer|loadVersion|version|ver/i.test(name)) {
+          var siblings = btn.parentNode ? btn.parentNode.querySelectorAll('button') : [];
+          for (var i = 0; i < siblings.length; i++) siblings[i].classList.remove('active');
+          btn.classList.add('active');
+        }
+        // 触发按钮的内部 addEventListener 逻辑（临时摘掉 inline onclick 避免递归）
+        if (btn) {
+          var saved = btn.getAttribute('onclick');
+          btn.removeAttribute('onclick');
+          btn.click();
+          if (saved) btn.setAttribute('onclick', saved);
+        }
+      };
+    });
+  }
+
+  function boot() { setTimeout(function () { installOnclickFallbacks(); bind(); }, 80); }
   if (document.readyState === 'complete') boot();
   else window.addEventListener('load', boot);
   window.__TB = { bind: bind, tapKey: tapKey, releaseKeys: releaseKeys };
