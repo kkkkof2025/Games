@@ -1,21 +1,208 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>24点系列</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
-h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
-button{border:1px solid #f59e0b;background:transparent;color:#f59e0b;border-radius:8px;padding:6px 14px;cursor:pointer}
-.msg{color:#94a3b8;min-height:22px}
-</style></head><body>
-<h1>♟️ 24点系列</h1><p class="msg">手机可直接触摸操作</p>
-<button onclick="restart()">重新开始</button>
-<canvas id="cv" width="360" height="400"></canvas>
-<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>24点</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--accent:#fbbf24;--text:#f8fafc;--ok:#4ade80;--err:#f87171}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{min-height:100%;font-family:system-ui,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+body{display:flex;flex-direction:column;align-items:center;padding:clamp(10px,3vw,20px) 12px}
+h1{font-size:clamp(20px,5vw,26px);margin-bottom:10px}
+.version-select{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
+.version-select button,.btn-row button{padding:10px 16px;border:none;border-radius:8px;background:var(--card);color:var(--text);cursor:pointer;font-size:14px;min-height:44px;touch-action:manipulation}
+.version-select button.active{background:var(--accent);color:#000}
+.score-row{display:flex;gap:clamp(12px,4vw,24px);font-size:14px;color:#94a3b8;margin-bottom:6px;flex-wrap:wrap;justify-content:center}
+.score-row b{color:var(--text)}
+.timer{font-size:clamp(24px,6vw,32px);font-weight:700;color:var(--accent);margin:4px 0}
+.cards{display:flex;gap:clamp(6px,2vw,12px);margin:12px 0;flex-wrap:wrap;justify-content:center}
+.card{width:clamp(58px,17vw,80px);height:clamp(80px,23vw,110px);background:var(--card);border:2px solid transparent;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,8vw,38px);font-weight:700;cursor:pointer;user-select:none;touch-action:manipulation;transition:transform .12s,border-color .12s}
+.card:hover{transform:translateY(-3px)}
+.card.pick{border-color:var(--accent);transform:translateY(-6px)}
+.pad{width:100%;max-width:420px;background:var(--card);border-radius:12px;padding:12px;margin:8px 0}
+.pad label{display:block;font-size:12px;color:#94a3b8;margin-bottom:6px;line-height:1.5}
+.expr-input{width:100%;padding:12px;border:2px solid #334155;border-radius:8px;background:#0b1220;color:var(--text);font-size:clamp(16px,4.5vw,20px);font-family:monospace;text-align:center;min-height:48px}
+.expr-input:focus{outline:none;border-color:var(--accent)}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.keys button{padding:0;border:none;border-radius:8px;background:#334155;color:var(--text);font-size:clamp(17px,5vw,22px);min-height:48px;cursor:pointer;touch-action:manipulation}
+.keys button:active{background:var(--accent);color:#000}
+.keys button.op{background:#3f3f68}
+.keys button.fn{background:#7c3aed;font-size:14px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.btn-row button.primary{background:var(--accent);color:#000;font-weight:700}
+.btn-row button.secondary{background:#334155;color:var(--text)}
+.message{text-align:center;font-size:clamp(15px,4vw,18px);font-weight:700;min-height:26px;margin:8px 0}
+.message.ok{color:var(--ok)}.message.err{color:var(--err)}
+.hint{font-size:12px;color:#64748b;text-align:center;margin-top:8px;max-width:420px;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>🧮 24点</h1>
+<div class="version-select">
+  <button class="active" data-v="1">V1 经典四则</button>
+  <button data-v="2">V2 计时挑战</button>
+</div>
+<div class="score-row">
+  <div>得分 <b id="score">0</b></div><div>连胜 <b id="streak">0</b></div><div>最高 <b id="best">0</b></div>
+</div>
+<div class="timer" id="timer" hidden>60</div>
+<div class="cards" id="cards"></div>
+<div class="pad">
+  <label>点击上方牌把数字填入，再用下方符号拼式；也可直接点这里用键盘/软键盘输入</label>
+  <input class="expr-input" id="expr" type="text" inputmode="text" autocomplete="off" placeholder="例如 (3+3)*(10-6)" />
+  <div class="keys" id="keys"></div>
+</div>
+<div class="btn-row">
+  <button class="primary" id="submit">✅ 提交</button>
+  <button class="secondary" id="new">🔄 新题</button>
+  <button class="secondary" id="skip">⏭️ 跳过</button>
+</div>
+<div class="message" id="message"></div>
+<p class="hint">四张牌各用一次，通过 + − × ÷ 与括号算出目标值（V1 固定 24，V2 随机目标、限时 60 秒）。桌面可直接键盘输入并回车，手机点击牌与符号按键拼式。</p>
 <script>
-var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
-var COLOR='#f59e0b',ICON='♟️',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
-function restart(){MSG.textContent='';AGAIN.hidden=true;frame();}
-var score=0,turn=0,res=4,left=15;
-function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('回合 '+turn+'  资源 '+res+'  得分 '+score,12,28);ctx.fillStyle=COLOR;ctx.fillRect(30,74,300,220);ctx.fillStyle='#fff';ctx.font='42px sans-serif';ctx.textAlign='center';ctx.fillText('⚑ '+score,180,200);ctx.font='14px sans-serif';ctx.fillText('左半扩张 +8 / 右半防守 +2',180,250);}
-cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;left--;turn++;if(x<180){if(res>0){res--;score+=8;}}else{if(res<8){res+=2;score+=3;}}frame();if(left===0){MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}});
-restart();
-</script></body></html>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var EXPR=$('expr'),KEYS=$('keys'),CARDS=$('cards'),MSG=$('message');
+var version=1,cards=[],target=24,score=0,streak=0,best=0,timeLeft=60,timer=null;
+best=parseInt(localStorage.getItem('best-24points')||'0',10)||0;
+$('best').textContent=best;
+
+function gen(){
+  cards=Array.from({length:4},function(){return Math.floor(Math.random()*9)+1});
+  target=version===1?24:Math.floor(Math.random()*15)+10;
+  for(var i=0;i<80&&!hasSolution(cards,target);i++)cards=Array.from({length:4},function(){return Math.floor(Math.random()*9)+1});
+}
+function renderCards(){
+  CARDS.innerHTML='';
+  cards.forEach(function(n){var d=document.createElement('div');d.className='card';d.textContent=n;
+    d.addEventListener('click',function(){append(String(n));var self=this;this.classList.add('pick');setTimeout(function(){self.classList.remove('pick')},150)});
+    CARDS.appendChild(d)});
+}
+function renderKeys(){
+  var list=['+','−','×','÷','(',')','⌫','清空'];
+  KEYS.innerHTML='';
+  list.forEach(function(k){
+    var b=document.createElement('button');b.textContent=k;
+    b.className=(k==='⌫'||k==='清空')?'fn':'op';
+    b.addEventListener('click',function(){
+      if(k==='⌫')EXPR.value=EXPR.value.slice(0,-1);
+      else if(k==='清空')EXPR.value='';
+      else append(k==='−'?'-':k==='×'?'*':k==='÷'?'/':k);
+    });
+    KEYS.appendChild(b);
+  });
+}
+function append(s){EXPR.value+=s;EXPR.focus()}
+function setVersion(v){
+  version=v;
+  document.querySelectorAll('.version-select button').forEach(function(b){b.classList.toggle('active',+b.dataset.v===v)});
+  $('timer').hidden=(v!==2);
+  if(timer){clearInterval(timer);timer=null}
+  if(v===2)startTimer();
+  newGame();
+}
+function startTimer(){
+  if(timer)clearInterval(timer);
+  timeLeft=60;$('timer').textContent=timeLeft;
+  timer=setInterval(function(){
+    timeLeft--;$('timer').textContent=timeLeft;
+    if(timeLeft<=0){clearInterval(timer);timer=null;msg('⏰ 时间到 · 最终得分 '+score,'');
+      if(score>best){best=score;localStorage.setItem('best-24points',best);$('best').textContent=best}}
+  },1000);
+}
+function newGame(){score=0;streak=0;$('score').textContent=0;$('streak').textContent=0;msg('','');EXPR.value='';gen();renderCards()}
+function skip(){streak=0;$('streak').textContent=0;newGame()}
+function msg(t,c){MSG.textContent=t;MSG.className='message'+(c?' '+c:'')}
+
+function evaluate(expr){
+  var s=String(expr).trim().replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+  if(!/^[0-9+\-*/()\s]+$/.test(s))throw new Error('bad');
+  var toks=s.match(/\d+|[+\-*/()]/g)||[];
+  var used=toks.filter(function(t){return /^\d+$/.test(t)}).map(Number).sort(function(a,b){return a-b});
+  var need=cards.slice().sort(function(a,b){return a-b});
+  if(used.length!==4||used.some(function(v,i){return v!==need[i]}))throw new Error('cards');
+  var rpn=toRPN(toks),st=[];
+  rpn.forEach(function(t){
+    if(/^\d+$/.test(t))st.push(+t);
+    else{var b=st.pop(),a=st.pop();
+      if(t==='+')st.push(a+b);else if(t==='-')st.push(a-b);else if(t==='*')st.push(a*b);
+      else if(t==='/'){if(b===0)throw new Error('div0');st.push(a/b)}}
+  });
+  if(st.length!==1||!isFinite(st[0]))throw new Error('expr');
+  return st[0];
+}
+function toRPN(toks){
+  var p={'+':1,'-':1,'*':2,'/':2},out=[],ops=[];
+  toks.forEach(function(t){
+    if(/^\d+$/.test(t))out.push(t);
+    else if(t==='(')ops.push(t);
+    else if(t===')'){while(ops.length&&ops[ops.length-1]!=='(')out.push(ops.pop());if(ops.pop()!=='(')throw new Error('paren')}
+    else{while(ops.length&&ops[ops.length-1]!=='('&&p[ops[ops.length-1]]>=p[t])out.push(ops.pop());ops.push(t)}
+  });
+  while(ops.length){var o=ops.pop();if(o==='(')throw new Error('paren');out.push(o)}
+  return out;
+}
+function hasSolution(cs,tg){
+  function rec(arr){
+    if(arr.length===1)return Math.abs(arr[0]-tg)<1e-6;
+    for(var i=0;i<arr.length;i++)for(var j=i+1;j<arr.length;j++){
+      var a=arr[i],b=arr[j],rest=[];
+      for(var k=0;k<arr.length;k++)if(k!==i&&k!==j)rest.push(arr[k]);
+      var cand=[a+b,a-b,b-a,a*b];if(b!==0)cand.push(a/b);if(a!==0)cand.push(b/a);
+      for(var m=0;m<cand.length;m++)if(rec(rest.concat([cand[m]])))return true;
+    }
+    return false;
+  }
+  return rec(cs.map(Number));
+}
+function findExpr(cs,tg){
+  function rec(arr,parts){
+    if(arr.length===1)return Math.abs(arr[0]-tg)<1e-6?parts[0]:null;
+    for(var i=0;i<arr.length;i++)for(var j=i+1;j<arr.length;j++){
+      var a=arr[i],b=arr[j],rest=[],rp=[];
+      for(var k=0;k<arr.length;k++)if(k!==i&&k!==j){rest.push(arr[k]);rp.push(parts[k])}
+      var cand=[[a+b,'('+parts[i]+'+'+parts[j]+')'],[a-b,'('+parts[i]+'-'+parts[j]+')'],[b-a,'('+parts[j]+'-'+parts[i]+')'],[a*b,'('+parts[i]+'*'+parts[j]+')']];
+      if(b!==0)cand.push([a/b,'('+parts[i]+'/'+parts[j]+')']);
+      if(a!==0)cand.push([b/a,'('+parts[j]+'/'+parts[i]+')']);
+      for(var m=0;m<cand.length;m++){
+        var r=rec(rest.concat([cand[m][0]]),rp.concat([cand[m][1]]));
+        if(r)return r;
+      }
+    }
+    return null;
+  }
+  return rec(cs.map(Number),cs.map(String));
+}
+function submit(){
+  var v=EXPR.value.trim();
+  if(!v){msg('请先输入表达式','');EXPR.focus();return}
+  try{
+    var r=evaluate(v);
+    if(Math.abs(r-target)<1e-6){
+      score+=version===1?10:20+streak*5;streak++;
+      $('score').textContent=score;$('streak').textContent=streak;
+      msg('🎉 正确! 四张牌算出 '+target,'ok');EXPR.value='';
+      setTimeout(function(){if(version!==2||timeLeft>0)newGame()},750);
+    }else{
+      streak=0;$('streak').textContent=0;
+      msg('❌ 结果是 '+(Math.round(r*100)/100)+'，目标是 '+target,'err');
+    }
+  }catch(e){
+    msg(e.message==='cards'?'❌ 四个数字必须各用一次':e.message==='div0'?'❌ 不能除以 0':'❌ 表达式有误','err');
+  }
+}
+
+document.querySelectorAll('.version-select button').forEach(function(b){b.addEventListener('click',function(){setVersion(+b.dataset.v)})});
+$('submit').addEventListener('click',submit);
+$('new').addEventListener('click',newGame);
+$('skip').addEventListener('click',skip);
+EXPR.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submit()}});
+renderKeys();setVersion(1);
+
+window.__G24={stats:function(){return{cards:cards.slice(),target:target,score:score,version:version}},solve:function(){return findExpr(cards,target)},hasSolution:hasSolution};
+})();
+</script>
+</body>
+</html>
