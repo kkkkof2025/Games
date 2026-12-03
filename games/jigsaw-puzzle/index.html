@@ -1,0 +1,31 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>滑动拼图</title>
+  <style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#1a1a2e;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;overflow:hidden}
+canvas{display:block;cursor:pointer}
+#info{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;font-size:14px;z-index:10}
+#info span{background:rgba(0,0,0,.4);padding:4px 12px;border-radius:20px}
+button{position:fixed;top:60px;padding:6px 16px;border:none;border-radius:20px;background:#ff6b6b;color:#1a1a2e;font-size:13px;cursor:pointer;font-weight:bold}
+#mode-btn{left:50%;transform:translateX(-50%) translateX(-60px)}
+#reset-btn{left:50%;transform:translateX(-50%) translateX(60px)}
+#hint-btn{left:50%;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div id="info">
+  <span id="moves">移动: 0</span>
+  <span id="time">时间: 0s</span>
+  <span id="best">最优: -</span>
+</div>
+<canvas id="c"></canvas>
+<button id="mode-btn">3×3模式</button>
+<button id="reset-btn">重置</button>
+<button id="hint-btn">提示</button>
+<script src="js/game.js"></script>
+</body>
+</html>

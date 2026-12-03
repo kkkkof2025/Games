@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>直升机系列</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #1a2a3a 0%, #0a1a2a 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; color: #fff; }
+    .header { padding: 15px; text-align: center; width: 100%; background: rgba(0,0,0,0.3); }
+    .header h1 { font-size: 24px; margin-bottom: 5px; }
+    .game-info { display: flex; gap: 25px; padding: 10px; font-size: 16px; }
+    .version-tabs { display: flex; gap: 10px; margin: 10px 0; }
+    .version-tab { padding: 8px 20px; background: rgba(255,255,255,0.1); border: none; border-radius: 20px; color: #fff; cursor: pointer; }
+    .version-tab.active { background: #44aaff; color: #000; }
+    .game-container { margin: 10px; }
+    canvas { border-radius: 10px; box-shadow: 0 0 30px rgba(68,170,255,0.3); }
+    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 36px; margin-bottom: 20px; }
+    .overlay p { font-size: 18px; margin: 10px; }
+    .btn { padding: 15px 50px; font-size: 20px; background: linear-gradient(135deg, #44aaff, #2288dd); border: none; border-radius: 25px; color: #fff; cursor: pointer; margin: 15px; }
+    .btn:hover { transform: scale(1.05); }
+    .instructions { background: rgba(0,0,0,0.4); padding: 10px 20px; border-radius: 10px; margin-top: 10px; font-size: 13px; color: #aaa; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🚁 直升机系列</h1>
+    <div class="game-info">
+      <span>距离: <span id="distance">0</span>m</span>
+      <span>最高: <span id="best">0</span>m</span>
+    </div>
+    <div class="version-tabs">
+      <button class="version-tab active" data-v="1">V1 经典模式</button>
+      <button class="version-tab" data-v="2">V2 夜间模式</button>
+    </div>
+  </div>
+  <div class="game-container">
+    <canvas id="gameCanvas" width="500" height="400"></canvas>
+  </div>
+  <div class="overlay" id="overlay">
+    <h2>🚁 直升机</h2>
+    <p>按住鼠标/空格上升，松开下降</p>
+    <p>躲避障碍物，飞得更远！</p>
+    <button class="btn" id="startBtn">开始飞行</button>
+  </div>
+  <div class="instructions">🎯 按住上升 | 松开下降 | 空格/点击控制 | R重开</div>
+  <script>
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
+let version=1,gameRunning=false,distance=0,bestDistance=parseInt(localStorage.getItem('best-helicopter')||'0');
+document.getElementById('best').textContent=bestDistance;
+const heli={x:80,y:200,width:50,height:25,vy:0,rotation:0};
+let obstacles=[],particles=[],holding=false;
+function createObstacle(){const gap=150+Math.random()*50;const gapY=80+Math.random()*(canvas.height-200);obstacles.push({x:canvas.width,width:40,gapY,gap,passed:false});}
+function drawHelicopter(){ctx.save();ctx.translate(heli.x+heli.width/2,heli.y+heli.height/2);ctx.rotate(heli.rotation);ctx.fillStyle='#44aaff';ctx.beginPath();ctx.ellipse(0,0,heli.width/2,heli.height/2,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff4444';ctx.fillRect(-heli.width/2+5,-8,15,5);ctx.fillStyle='#333';ctx.fillRect(-heli.width/2-5,-12,10,24);if(version===2){ctx.fillStyle='#ffff44';ctx.beginPath();ctx.moveTo(heli.width/2,0);ctx.lineTo(heli.width/2+40,10);ctx.lineTo(heli.width/2+40,-10);ctx.closePath();ctx.fill();}ctx.restore();}
+function drawObstacles(){obstacles.forEach(o=>{const gradient=ctx.createLinearGradient(o.x,0,o.x+o.width,0);gradient.addColorStop(0,version===2?'#1a3a1a':'#4a6a4a');gradient.addColorStop(1,version===2?'#2a5a2a':'#6a8a6a');ctx.fillStyle=gradient;ctx.fillRect(o.x,0,o.width,o.gapY-o.gap/2);ctx.fillRect(o.x,o.gapY+o.gap/2,o.width,canvas.height-o.gapY-o.gap/2);});}
+function drawBackground(){if(version===2){ctx.fillStyle='#0a0a1a';ctx.fillRect(0,0,canvas.width,canvas.height);for(let i=0;i<50;i++){ctx.fillStyle=`rgba(255,255,255,${Math.random()*0.5})`;ctx.fillRect(Math.random()*canvas.width,Math.random()*canvas.height,1,1);}}else{const gradient=ctx.createLinearGradient(0,0,0,canvas.height);gradient.addColorStop(0,'#4488cc');gradient.addColorStop(1,'#88ccff');ctx.fillStyle=gradient;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='rgba(255,255,255,0.3)';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(100+i*200,50+i*30,30+i*10,0,Math.PI*2);ctx.fill();}}}
+function update(){if(!gameRunning)return;if(holding){heli.vy-=0.5;}else{heli.vy+=0.3;}heli.vy=Math.max(-6,Math.min(6,heli.vy));heli.y+=heli.vy;heli.rotation=heli.vy*0.03;distance+=2;document.getElementById('distance').textContent=distance;obstacles.forEach(o=>{o.x-=3;});if(obstacles.length===0||obstacles[obstacles.length-1].x<canvas.width-200){createObstacle();}obstacles=obstacles.filter(o=>o.x>-o.width);if(heli.y<0||heli.y+heli.height>canvas.height){gameOver();}obstacles.forEach(o=>{if(heli.x+heli.width>o.x&&heli.x<o.x+o.width){if(heli.y<o.gapY-o.gap/2||heli.y+heli.height>o.gapY+o.gap/2){gameOver();}}});}
+function gameOver(){gameRunning=false;if(distance>bestDistance){bestDistance=distance;localStorage.setItem('best-helicopter',bestDistance);document.getElementById('best').textContent=bestDistance;}document.getElementById('overlay').classList.remove('hidden');document.querySelector('.overlay h2').textContent='坠毁！';document.querySelector('.overlay p').textContent='飞行距离: '+distance+'m';}
+function resetGame(){distance=0;heli.y=200;heli.vy=0;heli.rotation=0;obstacles=[];document.getElementById('distance').textContent=distance;}
+function gameLoop(){drawBackground();drawObstacles();drawHelicopter();update();requestAnimationFrame(gameLoop);}
+canvas.addEventListener('mousedown',()=>holding=true);
+canvas.addEventListener('mouseup',()=>holding=false);
+canvas.addEventListener('touchstart',()=>holding=true);
+canvas.addEventListener('touchend',()=>holding=false);
+document.addEventListener('keydown',(e)=>{if(e.code==='Space')holding=true;if(e.code==='KeyR')resetGame();});
+document.addEventListener('keyup',(e)=>{if(e.code==='Space')holding=false;});
+document.querySelectorAll('.version-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.version-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');version=parseInt(t.dataset.v);resetGame();});});
+document.getElementById('startBtn').addEventListener('click',()=>{gameRunning=true;resetGame();document.getElementById('overlay').classList.add('hidden');});
+gameLoop();
+  </script>
+</body>
+</html>

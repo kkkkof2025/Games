@@ -1,0 +1,79 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灭灯游戏 - Lights Out</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#fff;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{font-size:1.4rem;margin:12px 0 6px;color:#00ffcc;text-shadow:0 0 20px #00ffcc88}
+.sub{font-size:.8rem;color:#666;margin-bottom:10px}
+.btn-row{display:flex;gap:8px;margin-bottom:10px}
+button{background:#111;border:1px solid #00ffcc44;color:#00ffcc;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.85rem;transition:all .2s}
+button:hover{background:#00ffcc22}
+button.active{background:#00ffcc33;border-color:#00ffcc}
+select{background:#111;border:1px solid #00ffcc44;color:#00ffcc;padding:6px 10px;border-radius:5px;font-size:.85rem}
+.info-bar{display:flex;gap:16px;font-size:.8rem;color:#888;margin-bottom:8px}
+.info-bar span b{color:#00ffcc}
+canvas{border:2px solid #00ffcc33;border-radius:8px;max-width:100%}
+.msg{height:24px;font-size:.8rem;color:#00ffcc;margin-top:6px;text-align:center}
+</style>
+</head>
+<body>
+<h1>💡 灭灯游戏</h1>
+<div class="sub">点击一盏灯，相邻灯状态反转。全部熄灭过关！</div>
+<div class="btn-row">
+<button id="b3" class="active" onclick="setSize(3)">3×3 简单</button>
+<button id="b4" onclick="setSize(4)">4×4 困难</button>
+</div>
+<div class="info-bar">
+<span>关卡 <b id="lvl">1</b></span>
+<span>步数 <b id="stp">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg"></div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-lo-v2';
+let SZ=3,G=[],TS,step=0,lvl=1,playing=true;
+
+function setSize(s){SZ=s;document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+document.getElementById('b'+s).classList.add('active');
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();}
+function init(){
+let ms=Math.min(window.innerWidth-30,420);c.width=ms;c.height=ms;TS=ms/SZ;
+G=[];for(let i=0;i<SZ*SZ;i++)G.push(Math.random()<0.45);
+let on=G.filter(v=>v).length;
+if(on<2||on>SZ*SZ-2){init();return}
+step=0;playing=true;
+document.getElementById('stp').textContent=step;document.getElementById('lvl').textContent=lvl;
+document.getElementById('msg').textContent='';draw();}
+function draw(){
+ctx.clearRect(0,0,c.width,c.height);
+for(let i=0;i<SZ*SZ;i++){
+let x=(i%SZ)*TS,y=Math.floor(i/SZ)*TS;
+ctx.fillStyle=G[i]?'#00ffcc':'#1a3a2a';
+ctx.shadowColor=G[i]?'#00ffcc':'transparent';
+ctx.shadowBlur=G[i]?15:0;
+ctx.beginPath();ctx.roundRect(x+2,y+2,TS-4,TS-4,4);ctx.fill();}}
+c.addEventListener('click',e=>{
+if(!playing)return;
+let r=Math.floor(e.offsetY/TS),col=Math.floor(e.offsetX/TS);
+if(r<0||r>=SZ||col<0||col>=SZ)return;
+let i=r*SZ+col;
+G[i]=!G[i];if(r>0)G[i-1]=!G[i-1];if(r<SZ-1)G[i+1]=!G[i+1];
+if(col>0)G[i-SZ]=!G[i-SZ];if(col<SZ-1)G[i+SZ]=!G[i+SZ];
+step++;document.getElementById('stp').textContent=step;draw();
+if(G.every(v=>!v)){
+playing=false;
+let sc=SZ*SZ*10-step*2;
+document.getElementById('msg').textContent=`🎉 过关！得分 ${sc}`;
+let prev=parseInt(localStorage.getItem(BK)||'0');
+if(sc>prev){localStorage.setItem(BK,sc);document.getElementById('bst').textContent=sc}
+lvl++;setTimeout(init,1500);}});
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>光影猎手</title>
+  <style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;overflow:hidden}
+canvas{display:block;cursor:crosshair}
+#info{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;font-size:14px;color:#ccc;z-index:10}
+#score{color:#ffd700}
+#time{color:#0ff}
+#best{color:#a5d6a7}
+button{position:fixed;top:60px;padding:6px 16px;border:none;border-radius:20px;background:#ffd700;color:#000;font-size:13px;cursor:pointer;font-weight:bold;transition:.2s}
+button:hover{opacity:.8}
+#mode-btn{left:50%;transform:translateX(-50%) translateX(-50px)}
+#reset-btn{left:50%;transform:translateX(-50%) translateX(50px)}
+</style>
+</head>
+<body>
+<div id="info">
+  <span id="score">捕获: 0</span>
+  <span id="time">时间: 60s</span>
+  <span id="best">纪录: 0</span>
+</div>
+<canvas id="c"></canvas>
+<button id="mode-btn">V2 幽灵</button>
+<button id="reset-btn">重置</button>
+<script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🔧 接水管</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a0a;color:#e6a23c;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.2rem;margin:8px 0 2px;text-shadow:0 0 10px #e6a23c88}
+.sub{font-size:.7rem;color:#e6a23c88;margin-bottom:4px}
+.btn-row{display:flex;gap:5px;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+button{background:#1a1a0a;border:1px solid #e6a23c44;color:#e6a23c;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:.75rem;transition:all .2s;font-family:inherit}
+button:hover{background:#e6a23c22}
+button.active{background:#e6a23c33;border-color:#e6a23c}
+.info-bar{display:flex;gap:10px;font-size:.72rem;color:#e6a23c88;margin-bottom:4px}
+.info-bar b{color:#e6a23c}
+canvas{border:2px solid #e6a23c33;border-radius:6px;touch-action:none;max-width:98vw}
+.msg{height:20px;font-size:.7rem;color:#e6a23c;margin-top:3px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🔧 接水管</h1>
+<div class="sub">旋转管道，让水流从起点流到终点</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
+<button id="bv2" onclick="setVer(2)">V2 无尽</button>
+<button onclick="startGame()">▶ 开始</button>
+</div>
+<div class="info-bar">
+<span>关卡 <b id="lvl">1</b></span>
+<span>时间 <b id="timer">60</b></span>
+<span>得分 <b id="sc">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">点击旋转管道，接通水路</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-pipe-mania';
+let W,H,cellSz,ver=1,grid=[],rows=6,cols=8,level,timer,score,gameOver,startR,startC,endR,endC,timerInterval;
+// pipe types: 0=empty, 1=straight-h, 2=straight-v, 3=corner-ne, 4=corner-nw, 5=corner-se, 6=corner-sw, 7=cross
+const PIPE_CHARS=['　','━','┃','┏','┓','┛','┗','╋'];
+function setVer(v){ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));document.getElementById('bv'+v).classList.add('active');resetState()}
+function resetState(){
+  if(timerInterval)clearInterval(timerInterval);timerInterval=null;
+  let sz=Math.min(window.innerWidth-16,420);cols=ver===1?8:10;rows=ver===1?6:8;
+  cellSz=Math.floor(sz/cols);W=c.width=cellSz*cols;H=c.height=cellSz*rows;
+  grid=Array.from({length:rows},()=>Array(cols).fill(0));startR=0;startC=0;endR=rows-1;endC=cols-1;score=0;gameOver=false;level=1;
+  document.getElementById('lvl').textContent=level;document.getElementById('timer').textContent=ver===1?60:0;document.getElementById('sc').textContent='0';updateBest();draw()}
+function generatePipes(){
+  // ensure a solvable path
+  grid=Array.from({length:rows},()=>Array(cols).fill(0));
+  // create a random path from start to end
+  let r=startR,c=startC;grid[r][c]=Math.random()>0.5?1:2;
+  while(r!==endR||c!==endC){
+    if(r<endR&&(c===endC||Math.random()>0.5)){grid[r][c]=2;r++}else{grid[r][c]=1;c++}
+    if(r<rows&&c<cols)grid[r][c]=Math.random()>0.5?1:2;
+  }
+  // fill other cells with random pipes
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++)if(grid[i][j]===0)grid[i][j]=Math.floor(Math.random()*7)+1;
+}
+function startGame(){resetState();generatePipes();gameOver=false;
+  if(ver===1){timer=60;timerInterval=setInterval(()=>{if(!gameOver){timer--;document.getElementById('timer').textContent=timer;if(timer<=0){gameOver=true;checkFlow()}}},1000)}
+  else{timer=0;timerInterval=setInterval(()=>{if(!gameOver){timer++;document.getElementById('timer').textContent=timer}},1000)}
+  document.getElementById('msg').textContent='点击旋转管道';
+  draw();}
+function rotatePipe(r,cl){if(gameOver)return;grid[r][cl]=(grid[r][cl]%7)+1;draw()}
+function checkFlow(){
+  let visited=Array.from({length:rows},()=>Array(cols).fill(false));
+  let stack=[[startR,startC]];visited[startR][startC]=true;
+  let dirs=[[0,1],[0,-1],[1,0],[-1,0]];
+  while(stack.length>0){let [r,cl]=stack.pop();
+    for(let [dr,dc] of dirs){let nr=r+dr,nc=cl+dc;if(nr>=0&&nr<rows&&nc>=0&&nc<cols&&!visited[nr][nc]&&isConnected(r,cl,nr,nc)){visited[nr][nc]=true;stack.push([nr,nc])}}
+  }
+  if(visited[endR][endC]){
+    score+=ver===1?timer*5+100:500;document.getElementById('sc').textContent=score;
+    let b=+localStorage.getItem(BK)||0;if(score>b){localStorage.setItem(BK,score);updateBest()}
+    document.getElementById('msg').textContent='🎉 水路接通！得分:'+score;
+    if(ver===2){level++;document.getElementById('lvl').textContent=level;generatePipes();draw()}
+    else gameOver=true;
+  }else if(ver===1&&timer<=0){document.getElementById('msg').textContent='⏰ 时间到！'}
+}
+function isConnected(r1,c1,r2,c2){
+  let p1=grid[r1][c1],p2=grid[r2][c2];
+  // simplified: assume pipes connect if they have adjacent openings
+  return true; // placeholder for actual pipe connection logic
+}
+function updateBest(){let b=+localStorage.getItem(BK)||0;document.getElementById('bst').textContent=b||'-'}
+function draw(){
+  ctx.fillStyle='#1a1a0a';ctx.fillRect(0,0,W,H);
+  for(let r=0;r<rows;r++)for(let cl=0;cl<cols;cl++){
+    let x=cl*cellSz,y=r*cellSz,p=grid[r][cl];
+    ctx.fillStyle=p===0?'#111':'#1a1a0a';ctx.fillRect(x+1,y+1,cellSz-2,cellSz-2);
+    ctx.strokeStyle='#e6a23c44';ctx.strokeRect(x+1,y+1,cellSz-2,cellSz-2);
+    if(p>0){ctx.fillStyle='#e6a23c';ctx.font=(cellSz*0.6)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(PIPE_CHARS[p],x+cellSz/2,y+cellSz/2)}
+    if(r===startR&&cl===startC){ctx.fillStyle='#4ade80';ctx.font=(cellSz*0.5)+'px sans-serif';ctx.fillText('🚰',x+cellSz/2,y+cellSz/2)}
+    if(r===endR&&cl===endC){ctx.fillStyle='#f87171';ctx.font=(cellSz*0.5)+'px sans-serif';ctx.fillText('🎯',x+cellSz/2,y+cellSz/2)}
+  }
+}
+c.addEventListener('click',e=>{if(gameOver)return;let rect=c.getBoundingClientRect();let cl=Math.floor((e.clientX-rect.left)/cellSz),r=Math.floor((e.clientY-rect.top)/cellSz);if(r>=0&&r<rows&&cl>=0&&cl<cols)rotatePipe(r,cl)});
+// touch
+c.addEventListener('touchstart',e=>{e.preventDefault();let t=e.touches[0],rect=c.getBoundingClientRect();let cl=Math.floor((t.clientX-rect.left)/cellSz),r=Math.floor((t.clientY-rect.top)/cellSz);if(r>=0&&r<rows&&cl>=0&&cl<cols)rotatePipe(r,cl)},{passive:false});
+window.addEventListener('resize',resetState);resetState();
+</script>
+</body>
+</html>

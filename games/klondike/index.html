@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🃏 纸牌接龙经典</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d3b0d;color:#ffd700;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow-x:hidden}
+h1{font-size:1.1rem;margin:6px 0 2px;text-shadow:0 0 10px #ffd70066}
+.sub{font-size:.68rem;color:#ffd70088;margin-bottom:4px}
+.btn-row{display:flex;gap:5px;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+button{background:#0d3b0d;border:1px solid #ffd70044;color:#ffd700;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:.72rem;transition:all .2s;font-family:inherit}
+button:hover{background:#ffd70022}
+button.active{background:#ffd70033;border-color:#ffd700}
+button:disabled{opacity:.4;cursor:default}
+.info-bar{display:flex;gap:10px;font-size:.72rem;color:#ffd70088;margin-bottom:4px}
+.info-bar b{color:#ffd700}
+canvas{border:2px solid #ffd70033;border-radius:6px;touch-action:none;max-width:98vw}
+.msg{height:18px;font-size:.68rem;color:#ffd700;margin-top:3px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🃏 纸牌接龙经典</h1>
+<div class="sub">将所有牌按花色从A到K移至右上角基础区</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
+<button id="bv2" onclick="setVer(2)">V2 困难</button>
+<button onclick="startGame()">▶ 开始</button>
+</div>
+<div class="info-bar">
+<span>步数 <b id="moves">0</b></span>
+<span>时间 <b id="timer">0</b></span>
+<span>得分 <b id="sc">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">拖动牌堆，双击自动归位</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-klondike';
+const SUITS=['♠','♥','♦','♣'];
+const SUIT_COLORS=['#000','#d00','#d00','#000'];
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+let W,H,cardW,cardH,ver=1;
+let stock,waste,foundations,tableaus,moves,timer,gameOver,animId,drag=null,dragCards=[];
+function setVer(v){
+  ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bv'+v).classList.add('active');resetState();
+}
+function createDeck(){let d=[];for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({suit:s,rank:r,faceUp:false});return shuffle(d)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function resetState(){
+  if(animId)cancelAnimationFrame(animId);
+  let sz=Math.min(window.innerWidth-12,500);cardW=Math.floor(sz/8);cardH=Math.floor(cardW*1.4);
+  W=c.width=cardW*7+20;H=c.height=cardH*5+cardH/2+10;
+  let deck=createDeck();stock=deck.splice(0,ver===1?24:0);
+  foundations=[[],[],[],[]];tableaus=[[],[],[],[],[],[],[]];
+  for(let i=0;i<7;i++)for(let j=i;j<7;j++){let card=deck.pop();card.faceUp=j===i;tableaus[j].push(card)}
+  waste=[];moves=0;timer=0;gameOver=false;animId=null;drag=null;dragCards=[];
+  document.getElementById('moves').textContent='0';
+  document.getElementById('timer').textContent='0';
+  document.getElementById('sc').textContent='0';updateBest();
+  if(animId=setInterval(()=>{if(!gameOver){timer++;document.getElementById('timer').textContent=timer}},1000));
+  draw();
+}
+function startGame(){resetState()}
+function getCardColor(s){return s<2?'black':'red'}
+function canStackOnto(card,onto){
+  if(!onto)return card.rank===12;return getCardColor(card.suit)!==getCardColor(onto.suit)&&card.rank===onto.rank-1}
+function canPlaceFoundation(card,fIdx){
+  if(card.rank!==0&&foundations[fIdx].length===0)return false;
+  if(foundations[fIdx].length===0)return card.rank===0;
+  let top=foundations[fIdx][foundations[fIdx].length-1];
+  return card.suit===top.suit&&card.rank===top.rank+1}
+function checkWin(){
+  let total=foundations.reduce((s,f)=>s+f.length,0);document.getElementById('sc').textContent=total;
+  if(total===52){gameOver=true;let score=Math.max(0,10000-moves*10-timer*2);
+    let b=+localStorage.getItem(BK)||0;if(score>b){localStorage.setItem(BK,score);updateBest()}
+    document.getElementById('msg').textContent='🎉 恭喜通关！得分:'+score}
+}
+function autoPlace(card,src,srcIdx){
+  for(let i=0;i<4;i++)if(canPlaceFoundation(card,i)){
+    if(src==='t')tableaus[srcIdx].pop();
+    else if(src==='w')waste.pop();
+    foundations[i].push(card);moves++;document.getElementById('moves').textContent=moves;
+    checkWin();return true}return false}
+function updateBest(){let b=+localStorage.getItem(BK)||0;document.getElementById('bst').textContent=b||'-'}
+function drawCard(x,y,card,highlight=false){
+  ctx.fillStyle=card.faceUp?'#fff':'#0a2a0a';ctx.fillRect(x+1,y+1,cardW-2,cardH-2);
+  ctx.strokeStyle=highlight?'#ffd700':'#333';ctx.lineWidth=highlight?2:1;ctx.strokeRect(x+1,y+1,cardW-2,cardH-2);
+  if(card.faceUp){
+    ctx.fillStyle=SUIT_COLORS[card.suit];ctx.font='bold '+(cardW*0.35)+'px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(RANKS[card.rank]+SUITS[card.suit],x+cardW/2,y+cardH/2)
+  }else{ctx.fillStyle='#0d3b0d';ctx.fillRect(x+3,y+3,cardW-6,cardH-6)}
+}
+function draw(){
+  ctx.fillStyle='#0d3b0d';ctx.fillRect(0,0,W,H);
+  // stock & waste
+  let stockX=10,wasteX=10+cardW+5;
+  if(stock.length>0){
+    drawCard(stockX,10,{suit:0,rank:0,faceUp:false})
+  }else{ctx.strokeStyle='#ffd70044';ctx.strokeRect(stockX+1,11,cardW-2,cardH-2)}
+  if(waste.length>0)drawCard(wasteX,10,waste[waste.length-1],drag&&drag.src==='w');
+  // foundations
+  for(let i=0;i<4;i++){let x=cardW*3+20+i*(cardW+5);drawCard(x,10,foundations[i].length>0?foundations[i][foundations[i].length-1]:{suit:i,rank:-1,faceUp:false})}
+  // tableaus
+  for(let i=0;i<7;i++){let tx=10+i*(cardW+5);tableaus[i].forEach((card,j)=>{let ty=cardH+20+j*cardH*0.28;drawCard(tx,ty,card,drag&&drag.src==='t'&&drag.idx===i&&j>=drag.cardIdx)})}
+  // drag overlay
+  dragCards.forEach((card,i)=>{if(drag)drawCard(drag.x-cardW/2,drag.y-cardH/2+i*cardH*0.28,card,true)});
+  if(!gameOver&&animId!==null)requestAnimationFrame(draw)
+}
+function hitTest(mx,my,x,y,w,h){return mx>=x&&mx<x+w&&my>=y&&my<y+h}
+function getHit(mx,my){
+  // stock click
+  if(hitTest(mx,my,10,10,cardW,cardH))return{type:'stock'};
+  // waste click
+  if(waste.length>0&&hitTest(mx,my,10+cardW+5,10,cardW,cardH))return{type:'waste',idx:waste.length-1};
+  // foundations
+  for(let i=0;i<4;i++)if(hitTest(mx,my,cardW*3+20+i*(cardW+5),10,cardW,cardH))return{type:'found',idx:i};
+  // tableaus
+  for(let i=0;i<7;i++){let tx=10+i*(cardW+5);for(let j=tableaus[i].length-1;j>=0;j--){let ty=cardH+20+j*cardH*0.28;if(hitTest(mx,my,tx,ty,cardW,cardH*(j===tableaus[i].length-1?1:0.28+0.28)))return{type:'tableau',col:i,idx:j}}}
+  return null}
+c.addEventListener('mousedown',e=>{if(gameOver)return;let rect=c.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top,hit=getHit(mx,my);
+  if(hit&&hit.type==='stock'){if(stock.length===0){stock=waste;stock.forEach(c=>c.faceUp=false);waste=[]}else{let card=stock.pop();card.faceUp=true;waste.push(card)}}
+  else if(hit&&hit.type==='waste'&&waste.length>0){drag={type:'drag',src:'w',x:mx,y:my};dragCards=[waste[waste.length-1]]}
+  else if(hit&&hit.type==='tableau'){let col=hit.col,idx=hit.idx;if(!tableaus[col][idx].faceUp)return;drag={type:'drag',src:'t',idx:col,cardIdx:idx,x:mx,y:my};dragCards=tableaus[col].slice(idx)}}
+);
+c.addEventListener('mousemove',e=>{if(!drag)return;let rect=c.getBoundingClientRect();drag.x=e.clientX-rect.left;drag.y=e.clientY-rect.top});
+c.addEventListener('mouseup',e=>{if(!drag)return;let rect=c.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top,hit=getHit(mx,my);
+  if(hit){
+    if(hit.type==='found'&&dragCards.length===1&&canPlaceFoundation(dragCards[0],hit.idx)){
+      foundations[hit.idx].push(dragCards[0]);
+      if(drag.src==='w')waste.pop();else if(drag.src==='t')tableaus[drag.idx].splice(drag.cardIdx,1);
+      moves++;document.getElementById('moves').textContent=moves;checkWin()}
+    else if(hit.type==='tableau'){
+      let col=hit.col;topCard=dragCards[0],onto=tableaus[col].length>0?tableaus[col][tableaus[col].length-1]:null;
+      if(canStackOnto(topCard,onto)){
+        tableaus[col].push(...dragCards);
+        if(drag.src==='w')waste.pop();else if(drag.src==='t')tableaus[drag.idx].splice(drag.cardIdx,1);
+        moves++;document.getElementById('moves').textContent=moves;flipTopCards()}}
+  }
+  drag=null;dragCards=[]});
+function flipTopCards(){tableaus.forEach(t=>{if(t.length>0&&!t[t.length-1].faceUp)t[t.length-1].faceUp=true})}
+c.addEventListener('dblclick',e=>{if(gameOver)return;let rect=c.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top,hit=getHit(mx,my);
+  if(hit&&hit.type==='waste'&&waste.length>0)autoPlace(waste[waste.length-1],'w',-1);
+  else if(hit&&hit.type==='tableau'&&tableaus[hit.col].length>0)autoPlace(tableaus[hit.col][tableaus[hit.col].length-1],'t',hit.col)})
+window.addEventListener('resize',resetState);resetState();
+</script>
+</body>
+</html>

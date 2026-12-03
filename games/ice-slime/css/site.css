@@ -1,0 +1,40 @@
+﻿*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1117;color:#e6edf3;font-family:Barlow,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:999;opacity:.04;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.app-shell{min-height:100vh;display:flex;flex-direction:column}
+.topbar{padding:24px 32px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid #21262d;flex-shrink:0}
+.eyebrow{font-size:11px;font-weight:600;color:#8b949e;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+h1{font-family:Chakra Petch,Barlow,sans-serif;font-size:28px;font-weight:700}
+.subtitle{font-size:14px;color:#8b949e}
+.layout{display:flex;flex:1}
+.library-panel{width:260px;background:#161b22;border-right:1px solid #21262d;padding:24px;flex-shrink:0}
+.library-panel h2{font-size:13px;font-weight:600;color:#8b949e;text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px}
+.game-list{display:flex;flex-direction:column;gap:8px}
+.version-btn{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;background:#21262d;border:1px solid transparent;cursor:pointer;color:#e6edf3;font-size:14px;font-family:inherit;text-align:left;transition:all .2s;width:100%}
+.version-btn:hover{background:#30363d;border-color:#8b949e}
+.version-btn.active{background:#1f6feb;border-color:#58a6ff;color:#fff}
+.version-btn .emoji{font-size:20px;flex-shrink:0}
+.stage-panel{flex:1;display:flex;flex-direction:column;padding:24px 32px;gap:16px}
+.stage-header{display:flex;align-items:center;justify-content:space-between}
+.game-tag{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+#active-game-title{font-family:Chakra Petch,sans-serif;font-size:20px;font-weight:700}
+.game-desc{font-size:13px;color:#8b949e;margin-top:2px}
+.controls{display:flex;gap:8px}
+button{padding:8px 20px;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:inherit}
+#start-btn{background:#238636;color:#fff}
+#start-btn:hover{background:#2ea043}
+#start-btn:disabled{background:#21262d;color:#484f58;cursor:not-allowed}
+#pause-btn{background:#9e6a03;color:#fff}
+#pause-btn:hover{background:#bb7b00}
+#pause-btn:disabled{background:#21262d;color:#484f58;cursor:not-allowed}
+#restart-btn{background:#21262d;color:#e6edf3;border:1px solid #30363d}
+#restart-btn:hover{background:#30363d}
+.canvas-frame{flex:1;background:#010409;border-radius:12px;overflow:hidden;border:1px solid #21262d;display:flex;align-items:center;justify-content:center;min-height:400px}
+canvas{max-width:100%;max-height:100%;border-radius:8px;display:block}
+.hud{display:flex;gap:32px;padding:12px 0;border-top:1px solid #21262d;border-bottom:1px solid #21262d}
+.hud-item{display:flex;flex-direction:column;gap:2px}
+.hud-item span{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.05em}
+.hud-item strong{font-size:20px;font-family:Chakra Petch,sans-serif;font-weight:700}
+.status-text{font-size:14px;color:#8b949e;text-align:center}
+.instruction-text{font-size:12px;color:#6e7681;text-align:center}
+@media(max-width:768px){.layout{flex-direction:column}.library-panel{width:100%;border-right:none;border-bottom:1px solid #21262d}.stage-panel{padding:16px}.topbar{flex-direction:column;gap:8px;align-items:flex-start}}

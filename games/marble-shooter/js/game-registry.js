@@ -1,0 +1,5 @@
+(function(){
+var games=[{id:'marble-shooter-v1',name:'V1 经典弹珠',desc:'单球经典模式'},{id:'marble-shooter-v2',name:'V2 三球模式',desc:'多球连射模式'}];
+var list=document.getElementById('game-list');
+games.forEach(function(g){var btn=document.createElement('button');btn.className='game-btn';btn.textContent=g.name;btn.onclick=function(){document.getElementById('active-game-title').textContent=g.name;document.getElementById('active-game-description').textContent=g.desc;document.getElementById('active-game-tag').textContent=g.id;};list.appendChild(btn);});
+document.getElementById('start-btn').onclick=function(){var tag=document.getElementById('active-game-tag').textContent;if(tag&&tag!=='当前版本'){var s=document.getElementById('game-script');if(s)s.remove();var ns=document.createElement('script');ns.id='game-script';ns.src='js/'+tag+'.js';document.body.appendChild(ns);}};})();

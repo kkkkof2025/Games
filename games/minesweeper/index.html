@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>扫雷系列</title>
+  <style>
+    :root { --bg: #1e293b; --fg: #f1f5f9; --cell: #334155; --cell-revealed: #0f172a; --mine: #ef4444; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .container { text-align: center; }
+    h1 { margin: 0 0 15px; }
+    .controls { margin: 15px 0; }
+    button { padding: 8px 16px; margin: 5px; font-size: 14px; cursor: pointer; background: #3b82f6; color: white; border: none; border-radius: 6px; }
+    button:hover { background: #2563eb; }
+    .version-btn { background: #475569; }
+    .version-btn.active { background: #3b82f6; }
+    #board { display: inline-grid; gap: 2px; margin: 15px 0; }
+    .cell { width: 30px; height: 30px; background: var(--cell); border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+    .cell.revealed { background: var(--cell-revealed); cursor: default; }
+    .cell.mine { background: var(--mine); }
+    .cell.flagged::after { content: '🚩'; }
+    .status { font-size: 18px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💣 扫雷系列</h1>
+    <div class="controls">
+      <button class="version-btn active" onclick="loadVersion(1)">V1: 简单 (9×9, 10雷)</button>
+      <button class="version-btn" onclick="loadVersion(2)">V2: 困难 (16×16, 40雷)</button>
+      <button onclick="initGame()">新游戏</button>
+    </div>
+    <div class="status">剩余雷数: <span id="minesLeft">10</span></div>
+    <div id="board"></div>
+    <p id="message"></p>
+  </div>
+  <script src="js/minesweeper.js"></script>
+</body>
+</html>

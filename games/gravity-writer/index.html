@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>引力写字</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0c1829;color:#ffc857;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.3rem;margin:8px 0 4px;text-shadow:0 0 15px #ffc85788}
+.sub{font-size:.75rem;color:#6b7f99;margin-bottom:6px}
+.btn-row{display:flex;gap:6px;margin-bottom:6px}
+button{background:#0c1829;border:1px solid #ffc85744;color:#ffc857;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:.8rem;transition:all .2s;font-family:inherit}
+button:hover{background:#ffc85722}
+button.active{background:#ffc85733;border-color:#ffc857}
+button:disabled{opacity:.4;cursor:default}
+.info-bar{display:flex;gap:14px;font-size:.78rem;color:#6b7f99;margin-bottom:6px}
+.info-bar b{color:#ffc857}
+canvas{border:2px solid #ffc85733;border-radius:8px;max-width:100%;touch-action:none}
+.msg{height:22px;font-size:.78rem;color:#ffc857;margin-top:4px;text-align:center}
+</style>
+</head>
+<body>
+<h1>✍️ 引力写字</h1>
+<div class="sub">点击放置引力点，释放小球画出轨迹！</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 临摹</button>
+<button id="bv2" onclick="setVer(2)">V2 自由</button>
+<button id="breset" onclick="resetGame()">重置</button>
+<button id="blaunch" onclick="launch()" style="border-color:#4ade80;color:#4ade80">🚀 释放</button>
+</div>
+<div class="info-bar">
+<span>得分 <b id="sc">0</b></span>
+<span>引力点 <b id="gp">0</b>/5</span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">点击放置引力点，然后释放小球</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-gravity-writer';
+let W,H,ver=1,gravityPts=[],ball=null,trail=[],targetPath=[];
+let score=0,launched=false,animId=null,simTime=0;
+
+function setVer(v){
+  ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bv'+v).classList.add('active');resetGame();
+}
+function resetGame(){
+  if(animId)cancelAnimationFrame(animId);animId=null;
+  let s=Math.min(window.innerWidth-20,420);
+  W=c.width=s;H=c.height=s;
+  gravityPts=[];trail=[];ball=null;launched=false;simTime=0;score=0;
+  document.getElementById('sc').textContent='0';
+  document.getElementById('gp').textContent='0';
+  document.getElementById('blaunch').disabled=false;
+  document.getElementById('msg').textContent='点击放置引力点，然后释放小球';
+  if(ver===1)generateTarget();
+  draw();
+}
+function generateTarget(){
+  targetPath=[];
+  let cx=W/2,cy=H/2,r=W*0.25;
+  let sides=[3,4,5,6][Math.floor(Math.random()*4)];
+  for(let i=0;i<=sides;i++){
+    let a=Math.PI*2*i/sides-Math.PI/2;
+    targetPath.push({x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)});
+  }
+}
+c.addEventListener('click',e=>{
+  if(launched)return;
+  if(gravityPts.length>=5)return;
+  let rect=c.getBoundingClientRect();
+  let x=(e.clientX-rect.left)*(W/rect.width);
+  let y=(e.clientY-rect.top)*(H/rect.height);
+  gravityPts.push({x,y,mass:800});
+  document.getElementById('gp').textContent=gravityPts.length;
+  draw();
+});
+function launch(){
+  if(launched||gravityPts.length===0)return;
+  launched=true;
+  document.getElementById('blaunch').disabled=true;
+  ball={x:W/2,y:30,vx:0,vy:0,r:4};
+  trail=[{x:ball.x,y:ball.y}];
+  simTime=0;
+  animate();
+}
+function animate(){
+  if(!ball)return;
+  let G=0.15,dt=1,maxSteps=3;
+  for(let s=0;s<maxSteps;s++){
+    let ax=0,ay=G;
+    for(let gp of gravityPts){
+      let dx=gp.x-ball.x,dy=gp.y-ball.y;
+      let dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<5)dist=5;
+      let f=gp.mass/(dist*dist);
+      ax+=f*dx/dist;ay+=f*dy/dist;
+    }
+    ball.vx+=ax*dt;ball.vy+=ay*dt;
+    let spd=Math.sqrt(ball.vx*ball.vx+ball.vy*ball.vy);
+    if(spd>12){ball.vx=ball.vx/spd*12;ball.vy=ball.vy/spd*12;}
+    ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+    trail.push({x:ball.x,y:ball.y});
+  }
+  simTime++;
+  draw();
+  if(ball.x<-50||ball.x>W+50||ball.y>H+50||simTime>1800){
+    endGame();return;
+  }
+  animId=requestAnimationFrame(animate);
+}
+function calcScore(){
+  if(ver===1&&targetPath.length>0){
+    let totalDist=0,matched=0;
+    for(let i=0;i<trail.length;i+=5){
+      let tp=trail[i],minD=Infinity;
+      for(let j=0;j<targetPath.length-1;j++){
+        let a=targetPath[j],b=targetPath[j+1];
+        let d=pointSegDist(tp.x,tp.y,a.x,a.y,b.x,b.y);
+        if(d<minD)minD=d;
+      }
+      if(minD<30)matched++;
+      totalDist++;
+    }
+    return totalDist>0?Math.round(matched/totalDist*100):0;
+  }else{
+    let crosses=0;
+    for(let i=0;i<trail.length-1;i++){
+      for(let j=i+10;j<trail.length-1;j++){
+        if(segsCross(trail[i],trail[i+1],trail[j],trail[j+1]))crosses++;
+      }
+    }
+    return Math.min(crosses*5,100);
+  }
+}
+function pointSegDist(px,py,ax,ay,bx,by){
+  let dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));
+  let nx=ax+t*dx,ny=ay+t*dy;return Math.hypot(px-nx,py-ny);
+}
+function segsCross(a,b,c,d){
+  let d1=dir(c,d,a),d2=dir(c,d,b),d3=dir(a,b,c),d4=dir(a,b,d);
+  if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0)))return true;
+  return false;
+}
+function dir(a,b,c){return(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);}
+function endGame(){
+  score=calcScore();
+  document.getElementById('sc').textContent=score;
+  let prev=parseInt(localStorage.getItem(BK)||'0');
+  if(score>prev){localStorage.setItem(BK,score)}
+  document.getElementById('bst').textContent=Math.max(score,prev);
+  document.getElementById('msg').textContent='🎨 轨迹完成！得分 '+score;
+  launched=false;ball=null;
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0c1829';ctx.fillRect(0,0,W,H);
+  // grid
+  ctx.strokeStyle='#1a2a40';ctx.lineWidth=0.5;
+  for(let i=0;i<W;i+=40){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();}
+  for(let i=0;i<H;i+=40){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}
+  // target path (V1)
+  if(ver===1&&targetPath.length>1){
+    ctx.strokeStyle='#ffc85744';ctx.lineWidth=3;ctx.setLineDash([8,6]);
+    ctx.beginPath();ctx.moveTo(targetPath[0].x,targetPath[0].y);
+    for(let i=1;i<targetPath.length;i++)ctx.lineTo(targetPath[i].x,targetPath[i].y);
+    ctx.stroke();ctx.setLineDash([]);
+  }
+  // trail
+  if(trail.length>1){
+    ctx.strokeStyle='#ffc857';ctx.lineWidth=2;ctx.shadowColor='#ffc857';ctx.shadowBlur=6;
+    ctx.beginPath();ctx.moveTo(trail[0].x,trail[0].y);
+    for(let i=1;i<trail.length;i++)ctx.lineTo(trail[i].x,trail[i].y);
+    ctx.stroke();ctx.shadowBlur=0;
+  }
+  // gravity points
+  for(let gp of gravityPts){
+    ctx.beginPath();ctx.arc(gp.x,gp.y,12,0,Math.PI*2);
+    ctx.fillStyle='#ffc85733';ctx.fill();
+    ctx.strokeStyle='#ffc857';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#ffc857';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('G',gp.x,gp.y);
+    // range circle
+    ctx.beginPath();ctx.arc(gp.x,gp.y,60,0,Math.PI*2);
+    ctx.strokeStyle='#ffc85722';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
+  }
+  // ball
+  if(ball){
+    ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);
+    ctx.fillStyle='#4ade80';ctx.shadowColor='#4ade80';ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;
+  }else if(!launched){
+    ctx.beginPath();ctx.arc(W/2,30,4,0,Math.PI*2);
+    ctx.fillStyle='#4ade8088';ctx.fill();
+  }
+}
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';
+resetGame();
+</script>
+</body>
+</html>

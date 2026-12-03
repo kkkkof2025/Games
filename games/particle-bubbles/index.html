@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>粒子泡泡</title>
+  <style>
+    :root { --bg: #050510; --accent: #a855f7; --text: #eee; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      font-family: system-ui, "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+    }
+    h1 { font-size: 26px; margin: 8px 0; }
+    .top-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .version-select { display: flex; gap: 6px; }
+    .version-select button {
+      padding: 6px 14px; border: none; border-radius: 6px;
+      background: #1a1a2e; color: var(--text); cursor: pointer; font-size: 13px;
+    }
+    .version-select button.active { background: var(--accent); color: #fff; }
+    .info { font-size: 15px; color: #aaa; }
+    .info span { color: var(--accent); font-weight: 700; }
+    canvas { border-radius: 12px; max-width: 100%; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+    button {
+      padding: 10px 20px; border: none; border-radius: 8px;
+      background: var(--accent); color: #fff; font-size: 14px; cursor: pointer;
+    }
+    button.secondary { background: #1a1a2e; color: var(--text); }
+    .hint { font-size: 12px; color: #555; text-align: center; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>✨ 粒子泡泡</h1>
+  <div class="top-row">
+    <div class="version-select">
+      <button class="active" data-v="1">V1 经典粒子</button>
+      <button data-v="2">V2 连锁粒子</button>
+    </div>
+    <div class="info">分数: <span id="score">0</span> | 泡泡: <span id="count">0</span></div>
+  </div>
+  <canvas id="canvas" width="600" height="400"></canvas>
+  <div class="controls">
+    <button onclick="newGame()">🔄 新游戏</button>
+    <button class="secondary" onclick="spawnBubble()">🫧 生成泡泡</button>
+  </div>
+  <div class="hint">点击生成粒子泡泡 | 泡泡会自然漂浮碰撞 | V2有连锁反应</div>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let version = 1;
+let bubbles = [];
+let score = 0;
+let animId = null;
+let chains = [];
+
+const COLORS = ['#a855f7','#ec4899','#3b82f6','#22c55e','#f59e0b','#06b6d4','#ef4444','#8b5cf6'];
+
+function init() {
+  document.querySelectorAll('.version-select button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      version = parseInt(btn.dataset.v);
+      document.querySelectorAll('.version-select button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      newGame();
+    });
+  });
+  canvas.addEventListener('click', handleClick);
+  newGame();
+}
+
+function newGame() {
+  cancelAnimationFrame(animId);
+  bubbles = [];
+  chains = [];
+  score = 0;
+  for (let i = 0; i < 5; i++) spawnBubble();
+  document.getElementById('score').textContent = score;
+  document.getElementById('count').textContent = bubbles.length;
+  loop();
+}
+
+function spawnBubble() {
+  const r = 15 + Math.random() * 25;
+  bubbles.push({
+    x: r + Math.random() * (canvas.width - 2 * r),
+    y: r + Math.random() * (canvas.height - 2 * r),
+    r,
+    vx: (Math.random() - 0.5) * 1.5,
+    vy: (Math.random() - 0.5) * 1.5 - 0.5,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    life: version === 2 ? 200 + Math.random() * 100 : 300,
+    maxLife: version === 2 ? 200 : 300,
+    glow: 0
+  });
+  document.getElementById('count').textContent = bubbles.length;
+}
+
+function handleClick(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const r = 15 + Math.random() * 25;
+  bubbles.push({
+    x: mx, y: my, r,
+    vx: (Math.random() - 0.5) * 3,
+    vy: (Math.random() - 0.5) * 3,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    life: version === 2 ? 200 : 300,
+    maxLife: version === 2 ? 200 : 300,
+    glow: 0
+  });
+  document.getElementById('count').textContent = bubbles.length;
+}
+
+function loop() {
+  ctx.fillStyle = 'rgba(5,5,16,0.18)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  update();
+  draw();
+  animId = requestAnimationFrame(loop);
+}
+
+function update() {
+  bubbles.forEach(b => {
+    b.vx *= 0.998; b.vy *= 0.998;
+    b.vy += 0.02;
+    b.x += b.vx; b.y += b.vy;
+    if (b.x < b.r) { b.x = b.r; b.vx *= -0.9; }
+    if (b.x > canvas.width - b.r) { b.x = canvas.width - b.r; b.vx *= -0.9; }
+    if (b.y < b.r) { b.y = b.r; b.vy *= -0.9; }
+    if (b.y > canvas.height - b.r) { b.y = canvas.height - b.r; b.vy *= -0.9; }
+    b.life--;
+    b.glow = Math.sin(Date.now() / 200) * 0.5 + 0.5;
+  });
+  if (version === 2) {
+    for (let i = 0; i < bubbles.length; i++) {
+      for (let j = i + 1; j < bubbles.length; j++) {
+        const a = bubbles[i], b2 = bubbles[j];
+        const dx = b2.x - a.x, dy = b2.y - a.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        const minDist = a.r + b2.r;
+        if (dist < minDist && dist > 0) {
+          const overlap = (minDist - dist) / 2;
+          const nx = dx / dist, ny = dy / dist;
+          a.x -= nx * overlap; a.y -= ny * overlap;
+          b2.x += nx * overlap; b2.y += ny * overlap;
+          const dvx = a.vx - b2.vx, dvy = a.vy - b2.vy;
+          const dot = dvx * nx + dvy * ny;
+          a.vx -= dot * nx; a.vy -= dot * ny;
+          b2.vx += dot * nx; b2.vy += dot * ny;
+          if (a.color === b2.color && a.life > 50 && b2.life > 50) {
+            chains.push({ x: (a.x+b2.x)/2, y: (a.y+b2.y)/2, r: 5, maxR: (a.r+b2.r)*1.5, life: 30, color: a.color });
+            a.life -= 30; b2.life -= 30;
+            score += 20;
+            document.getElementById('score').textContent = score;
+          }
+        }
+      }
+    }
+  }
+  bubbles = bubbles.filter(b => b.life > 0);
+  chains = chains.filter(c => {
+    c.r += (c.maxR - c.r) * 0.15;
+    c.life--;
+    return c.life > 0;
+  });
+  document.getElementById('count').textContent = bubbles.length;
+  score += 0.02;
+  document.getElementById('score').textContent = Math.floor(score);
+}
+
+function draw() {
+  chains.forEach(c => {
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.strokeStyle = c.color + Math.floor((c.life / 30) * 255).toString(16).padStart(2, '0');
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  });
+  bubbles.forEach(b => {
+    const alpha = Math.min(1, b.life / 50);
+    ctx.save();
+    ctx.shadowBlur = 15 + b.glow * 10;
+    ctx.shadowColor = b.color;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    const grad = ctx.createRadialGradient(b.x - b.r*0.3, b.y - b.r*0.3, 0, b.x, b.y, b.r);
+    grad.addColorStop(0, '#fff');
+    grad.addColorStop(0.2, b.color);
+    grad.addColorStop(1, b.color + '66');
+    ctx.fillStyle = grad;
+    ctx.globalAlpha = alpha;
+    ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  });
+}
+
+init();
+</script>
+</body>
+</html>

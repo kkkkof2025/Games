@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>磁力泡泡</title>
+  <style>
+    :root { --bg: #0a0a1a; --accent: #ff6b6b; --n: #4ecdc4; --s: #ffe66d; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      font-family: system-ui, "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+    }
+    h1 { font-size: 26px; margin: 8px 0; }
+    .top-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .version-select { display: flex; gap: 6px; }
+    .version-select button {
+      padding: 6px 14px; border: none; border-radius: 6px;
+      background: #16213e; color: #fff; cursor: pointer; font-size: 13px;
+    }
+    .version-select button.active { background: var(--accent); }
+    .info { font-size: 15px; color: #aaa; }
+    .info span { color: var(--accent); font-weight: 700; }
+    canvas { border-radius: 12px; background: #0a0a1a; max-width: 100%; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+    button {
+      padding: 10px 20px; border: none; border-radius: 8px;
+      background: var(--accent); color: #fff; font-size: 14px; cursor: pointer;
+    }
+    button.secondary { background: #16213e; }
+    .hint { font-size: 12px; color: #555; text-align: center; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>🧲 磁力泡泡</h1>
+  <div class="top-row">
+    <div class="version-select">
+      <button class="active" data-v="1">V1 吸引模式</button>
+      <button data-v="2">V2 排斥模式</button>
+    </div>
+    <div class="info">分数: <span id="score">0</span> | 泡泡: <span id="count">0</span></div>
+  </div>
+  <canvas id="canvas" width="600" height="400"></canvas>
+  <div class="controls">
+    <button onclick="newGame()">🔄 新游戏</button>
+    <button class="secondary" onclick="toggleMagnet()">🧲 切换磁极</button>
+  </div>
+  <div class="hint">点击画布生成泡泡 | 同色泡泡靠近会自动吸引/排斥</div>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let version = 1;
+let poles = [];
+let bubbles = [];
+let score = 0;
+let magnetPole = 'N';
+let animId = null;
+let gameMode = 'attract';
+
+const COLORS = ['#ff6b6b','#4ecdc4','#ffe66d','#95e1d3','#f38181','#aa96da','#fcbad3','#a8d8ea'];
+
+function init() {
+  document.querySelectorAll('.version-select button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      version = parseInt(btn.dataset.v);
+      gameMode = version === 1 ? 'attract' : 'repel';
+      document.querySelectorAll('.version-select button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      newGame();
+    });
+  });
+  canvas.addEventListener('click', handleClick);
+  newGame();
+}
+
+function newGame() {
+  cancelAnimationFrame(animId);
+  poles = [
+    { x: 100, y: canvas.height/2, r: 20, pole: 'N', color: '#4ecdc4', vx: 0, vy: 0 },
+    { x: canvas.width - 100, y: canvas.height/2, r: 20, pole: 'S', color: '#ffe66d', vx: 0, vy: 0 }
+  ];
+  bubbles = [];
+  score = 0;
+  document.getElementById('score').textContent = score;
+  document.getElementById('count').textContent = '0';
+  magnetPole = 'N';
+  loop();
+}
+
+function toggleMagnet() {
+  poles.forEach(p => {
+    if (p.pole === 'N') { p.pole = 'S'; p.color = '#ffe66d'; }
+    else { p.pole = 'N'; p.color = '#4ecdc4'; }
+  });
+}
+
+function handleClick(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+  bubbles.push({
+    x: mx, y: my, r: 12 + Math.random() * 12,
+    vx: (Math.random() - 0.5) * 2,
+    vy: (Math.random() - 0.5) * 2,
+    color,
+    hue: color
+  });
+  document.getElementById('count').textContent = bubbles.length;
+}
+
+function loop() {
+  ctx.fillStyle = 'rgba(10,10,26,0.15)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  update();
+  draw();
+  animId = requestAnimationFrame(loop);
+}
+
+function update() {
+  poles.forEach(p => {
+    if (p.x < p.r) { p.x = p.r; p.vx *= -0.8; }
+    if (p.x > canvas.width - p.r) { p.x = canvas.width - p.r; p.vx *= -0.8; }
+    if (p.y < p.r) { p.y = p.r; p.vy *= -0.8; }
+    if (p.y > canvas.height - p.r) { p.y = canvas.height - p.r; p.vy *= -0.8; }
+    p.vx *= 0.98; p.vy *= 0.98;
+    p.x += p.vx; p.y += p.vy;
+  });
+  bubbles.forEach(b => {
+    poles.forEach(p => {
+      const dx = p.x - b.x, dy = p.y - b.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 200 && dist > 1) {
+        const force = 150 / (dist * dist);
+        const nx = dx / dist, ny = dy / dist;
+        if (gameMode === 'attract') {
+          if (p.pole === 'N') { b.vx += nx * force; b.vy += ny * force; }
+          else { b.vx -= nx * force; b.vy -= ny * force; }
+        } else {
+          if (p.pole === 'N') { b.vx -= nx * force * 2; b.vy -= ny * force * 2; }
+          else { b.vx += nx * force * 2; b.vy += ny * force * 2; }
+        }
+      }
+    });
+    b.vx *= 0.97; b.vy *= 0.97;
+    b.x += b.vx; b.y += b.vy;
+    if (b.x < b.r) { b.x = b.r; b.vx *= -0.8; }
+    if (b.x > canvas.width - b.r) { b.x = canvas.width - b.r; b.vx *= -0.8; }
+    if (b.y < b.r) { b.y = b.r; b.vy *= -0.8; }
+    if (b.y > canvas.height - b.r) { b.y = canvas.height - b.r; b.vy *= -0.8; }
+  });
+  for (let i = 0; i < bubbles.length; i++) {
+    for (let j = i + 1; j < bubbles.length; j++) {
+      const a = bubbles[i], b2 = bubbles[j];
+      const dx = b2.x - a.x, dy = b2.y - a.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const minDist = a.r + b2.r;
+      if (dist < minDist && dist > 0) {
+        const overlap = (minDist - dist) / 2;
+        const nx = dx / dist, ny = dy / dist;
+        a.x -= nx * overlap; a.y -= ny * overlap;
+        b2.x += nx * overlap; b2.y += ny * overlap;
+        const dvx = a.vx - b2.vx, dvy = a.vy - b2.vy;
+        const dot = dvx * nx + dvy * ny;
+        a.vx -= dot * nx * 0.5; a.vy -= dot * ny * 0.5;
+        b2.vx += dot * nx * 0.5; b2.vy += dot * ny * 0.5;
+        if (a.color === b2.color) {
+          score += 5;
+          bubbles.splice(j--, 1);
+          bubbles.splice(i--, 1);
+          document.getElementById('count').textContent = bubbles.length;
+        }
+      }
+    }
+  }
+  score += 0.01;
+  document.getElementById('score').textContent = Math.floor(score);
+}
+
+function draw() {
+  poles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    const grad = ctx.createRadialGradient(p.x - 5, p.y - 5, 0, p.x, p.y, p.r);
+    grad.addColorStop(0, p.pole === 'N' ? '#7fffff' : '#ffff99');
+    grad.addColorStop(1, p.color);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(p.pole, p.x, p.y);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r + 15, 0, Math.PI * 2);
+    ctx.strokeStyle = p.color + '44';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+  bubbles.forEach(b => {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    const grad = ctx.createRadialGradient(b.x - b.r/3, b.y - b.r/3, 0, b.x, b.y, b.r);
+    grad.addColorStop(0, '#fff');
+    grad.addColorStop(0.3, b.color);
+    grad.addColorStop(1, b.color + '88');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = b.color + 'aa';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+}
+
+init();
+</script>
+</body>
+</html>

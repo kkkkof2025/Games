@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>汉诺塔</title>
+  <style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#1a1a2e;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;overflow:hidden}
+canvas{display:block;cursor:pointer}
+#info{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;font-size:14px;color:#ccc;z-index:10}
+#info span{background:rgba(0,0,0,.4);padding:4px 12px;border-radius:20px}
+#moves{color:#4fc3f7}
+#level-info{color:#a5d6a7}
+#best-info{color:#ffd700}
+button{position:fixed;top:60px;padding:6px 16px;border:none;border-radius:20px;background:#4fc3f7;color:#1a1a2e;font-size:13px;cursor:pointer;font-weight:bold;transition:.2s}
+button:hover{background:#29b6f6}
+#mode-btn{left:50%;transform:translateX(-50%) translateX(-60px)}
+#reset-btn{left:50%;transform:translateX(-50%) translateX(60px)}
+</style>
+</head>
+<body>
+<div id="info">
+  <span id="moves">移动: 0</span>
+  <span id="level-info">圆盘: 4</span>
+  <span id="best-info">最优: -</span>
+</div>
+<canvas id="c"></canvas>
+<button id="mode-btn">计时挑战</button>
+<button id="reset-btn">重置</button>
+<script src="js/game.js"></script>
+</body>
+</html>

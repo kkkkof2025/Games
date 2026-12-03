@@ -1,0 +1,240 @@
+<!dodoctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>数字推推乐</title>
+  <style>
+    :root { --bg: #0f172a; --cell: 52px; --accent: #fbbf24; --text: #eee; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      font-family: system-ui, "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+    }
+    h1 { font-size: 26px; margin: 8px 0; }
+    .top-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .version-select { display: flex; gap: 6px; }
+    .version-select button {
+      padding: 6px 14px; border: none; border-radius: 6px;
+      background: #1e293b; color: var(--text); cursor: pointer; font-size: 13px;
+    }
+    .version-select button.active { background: var(--accent); color: #000; }
+    .info { font-size: 15px; color: #aaa; }
+    .info span { color: var(--accent); font-weight: 700; }
+    #board {
+      display: grid;
+      gap: 3px;
+      margin: 16px 0;
+      background: #1e293b;
+      padding: 6px;
+      border-radius: 12px;
+    }
+    .cell {
+      width: var(--cell);
+      height: var(--cell);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+      user-select: none;
+    }
+    .cell:hover:not(.empty) { transform: scale(1.05); }
+    .cell.empty { background: #0f172a; cursor: default; }
+    .cell.n1 { background: #ef4444; color: #fff; }
+    .cell.n2 { background: #f97316; color: #fff; }
+    .cell.n3 { background: #fbbf24; color: #000; }
+    .cell.n4 { background: #22c55e; color: #fff; }
+    .cell.n5 { background: #06b6d4; color: #fff; }
+    .cell.n6 { background: #3b82f6; color: #fff; }
+    .cell.n7 { background: #8b5cf6; color: #fff; }
+    .cell.n8 { background: #ec4899; color: #fff; }
+    .cell.target { border: 3px dashed var(--accent); }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+    button {
+      padding: 10px 20px; border: none; border-radius: 8px;
+      background: var(--accent); color: #000; font-size: 14px; cursor: pointer;
+    }
+    button.secondary { background: #1e293b; color: var(--text); }
+    .win-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      display: none; align-items: center; justify-content: center;
+      flex-direction: column; gap: 16px; z-index: 100;
+    }
+    .win-overlay.show { display: flex; }
+    .win-overlay h2 { font-size: 32px; color: #4ade80; }
+    .win-overlay p { color: #aaa; font-size: 16px; }
+    .hint { font-size: 12px; color: #555; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>🔢 数字推推乐</h1>
+  <div class="top-row">
+    <div class="version-select">
+      <button class="active" data-v="1">V1 经典推格子</button>
+      <button data-v="2">V2 障碍模式</button>
+    </div>
+    <div class="info">分数: <span id="score">0</span> | 关卡: <span id="level">1</span></div>
+  </div>
+  <div id="board"></div>
+  <div class="controls">
+    <button onclick="newGame()">🔄 重置</button>
+    <button class="secondary" onclick="undo()">↩️ 撤销</button>
+  </div>
+  <div class="hint">点击数字推入空格 | 同数字碰撞会合并 | 目标: 合成2048</div>
+  <div class="win-overlay" id="winOverlay">
+    <h2>🎉 达到2048!</h2>
+    <p id="winInfo"></p>
+    <button onclick="document.getElementById('winOverlay').classList.remove('show'); nextLevel()">下一关 ➡️</button>
+  </div>
+<script>
+let version = 1;
+let SIZE = 4;
+let grid = [];
+let score = 0, level = 1;
+let history = [];
+
+function init() {
+  document.querySelectorAll('.version-select button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      version = parseInt(btn.dataset.v);
+      SIZE = version === 1 ? 4 : 5;
+      document.querySelectorAll('.version-select button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      newGame();
+    });
+  });
+  document.getElementById('board').addEventListener('click', handleClick);
+  newGame();
+}
+
+function newGame() {
+  score = 0;
+  history = [];
+  document.getElementById('score').textContent = score;
+  document.getElementById('level').textContent = level;
+  grid = [];
+  for (let r = 0; r < SIZE; r++) {
+    grid[r] = [];
+    for (let c = 0; c < SIZE; c++) {
+      grid[r][c] = null;
+    }
+  }
+  addTile(); addTile();
+  render();
+}
+
+function addTile() {
+  let empty = [];
+  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!grid[r][c]) empty.push([r,c]);
+  if (!empty.length) return;
+  const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+  grid[r][c] = Math.random() < 0.8 ? 2 : 4;
+}
+
+function render() {
+  const board = document.getElementById('board');
+  board.style.gridTemplateColumns = `repeat(${SIZE}, var(--cell))`;
+  board.innerHTML = '';
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      const v = grid[r][c];
+      if (v === null) {
+        cell.classList.add('empty');
+      } else {
+        const cls = `n${Math.min(Math.log2(v), 8)}`;
+        cell.classList.add(cls);
+        cell.textContent = v;
+      }
+      if (version === 2 && r === SIZE-1 && c === SIZE-1) cell.classList.add('target');
+      board.appendChild(cell);
+    }
+  }
+}
+
+function handleClick(e) {
+  const cell = e.target.closest('.cell');
+  if (!cell) return;
+  const r = parseInt(cell.dataset.r), c = parseInt(cell.dataset.c);
+  const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+  for (const [dr, dc] of dirs) {
+    const nr = r + dr, nc = c + dc;
+    if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && grid[nr][nc] === null) {
+      history.push({ grid: grid.map(row => [...row]), score });
+      grid[nr][nc] = grid[r][c];
+      grid[r][c] = null;
+      tryMerge(nr, nc, dr, dc);
+      addTile();
+      render();
+      checkWin();
+      return;
+    }
+  }
+  for (const [dr, dc] of dirs) {
+    const nr = r + dr, nc = c + dc;
+    if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && grid[nr][nc] === grid[r][c]) {
+      history.push({ grid: grid.map(row => [...row]), score });
+      grid[nr][nc] = grid[r][c] * 2;
+      score += grid[nr][nc];
+      grid[r][c] = null;
+      document.getElementById('score').textContent = score;
+      tryMerge(nr, nc, dr, dc);
+      addTile();
+      render();
+      checkWin();
+      return;
+    }
+  }
+}
+
+function tryMerge(r, c, dr, dc) {
+  const nr = r + dr, nc = c + dc;
+  if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && grid[nr][nc] === grid[r][c]) {
+    grid[nr][nc] *= 2;
+    score += grid[nr][nc];
+    grid[r][c] = null;
+    document.getElementById('score').textContent = score;
+    tryMerge(nr, nc, dr, dc);
+  }
+}
+
+function checkWin() {
+  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (grid[r][c] >= 2048) {
+    const best = parseInt(localStorage.getItem(`best-num-push-v${version}`) || '0');
+    if (score > best) localStorage.setItem(`best-num-push-v${version}`, score);
+    document.getElementById('winInfo').textContent = `分数: ${score} | 最优: ${Math.max(score, best)}`;
+    document.getElementById('winOverlay').classList.add('show');
+  }
+}
+
+function undo() {
+  if (!history.length) return;
+  const h = history.pop();
+  grid = h.grid;
+  score = h.score;
+  document.getElementById('score').textContent = score;
+  render();
+}
+
+function nextLevel() {
+  level++;
+  newGame();
+}
+
+init();
+</script>
+</body>
+</html>

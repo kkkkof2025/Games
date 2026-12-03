@@ -1,0 +1,27 @@
+(function(global){
+  class GameHost{
+    constructor(el){this.elements=el;this.current=null;this._bindControls();}
+    load(def){
+      if(!def)throw new Error('Missing definition.');
+      this.unload();this._setMeta(def);this._setStatus('准备就绪');
+      this._setInstruction(def.instructions||'');this._setHud({score:0,lives:0,level:1,state:'空闲'});
+      const inst=def.create();
+      if(!inst||typeof inst.mount!=='function')throw new Error('Missing mount().');
+      this.current={definition:def,instance:inst};
+      inst.mount({canvas:this.elements.canvas,setHud:p=>this._setHud(p),setStatus:t=>this._setStatus(t),setInstruction:t=>this._setInstruction(t),setControls:s=>this._setControls(s)});
+      this._setControls({startDisabled:false,pauseDisabled:true,restartDisabled:false,pauseLabel:'暂停'});
+    }
+    unload(){if(!this.current)return;if(this.current.instance&&typeof this.current.instance.destroy==='function')this.current.instance.destroy();this.current=null;}
+    start(){if(this.current&&typeof this.current.instance.start==='function')this.current.instance.start();}
+    togglePause(){if(this.current&&typeof this.current.instance.togglePause==='function')this.current.instance.togglePause();}
+    restart(){if(this.current&&typeof this.current.instance.restart==='function')this.current.instance.restart();}
+    _bindControls(){this.elements.startBtn.addEventListener('click',()=>this.start());this.elements.pauseBtn.addEventListener('click',()=>this.togglePause());this.elements.restartBtn.addEventListener('click',()=>this.restart());}
+    _setMeta(d){this.elements.gameTag.textContent='当前版本';this.elements.gameTitle.textContent=d.name;this.elements.gameDescription.textContent=d.description||'';}
+    _setHud(d){if(typeof d.score==='number')this.elements.scoreValue.textContent=String(d.score);if(typeof d.lives==='number')this.elements.livesValue.textContent=String(d.lives);if(typeof d.level==='number')this.elements.levelValue.textContent=String(d.level);if(typeof d.state==='string')this.elements.stateValue.textContent=d.state;}
+    _setStatus(t){this.elements.statusText.textContent=t||'';}
+    _setInstruction(t){this.elements.instructionText.textContent=t||'';}
+    _setControls(d){if(typeof d.startDisabled==='boolean')this.elements.startBtn.disabled=d.startDisabled;if(typeof d.pauseDisabled==='boolean')this.elements.pauseBtn.disabled=d.pauseDisabled;if(typeof d.restartDisabled==='boolean')this.elements.restartBtn.disabled=d.restartDisabled;if(typeof d.pauseLabel==='string')this.elements.pauseBtn.textContent=d.pauseLabel;}
+  }
+  global.MirrorWorldArcade=global.MirrorWorldArcade||{};
+  global.MirrorWorldArcade.GameHost=GameHost;
+})(window);

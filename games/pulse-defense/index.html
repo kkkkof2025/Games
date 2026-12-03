@@ -1,0 +1,124 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>脉冲塔防 - Pulse Defense</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#fff;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{font-size:1.4rem;margin:12px 0 6px;color:#f97316;text-shadow:0 0 20px #f9731688}
+.sub{font-size:.8rem;color:#666;margin-bottom:10px}
+.btn-row{display:flex;gap:8px;margin-bottom:10px}
+button{background:#111;border:1px solid #f9731644;color:#f97316;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.85rem}
+button.active{background:#f9731633;border-color:#f97316}
+.info-bar{display:flex;gap:16px;font-size:.8rem;color:#888;margin-bottom:8px}
+.info-bar span b{color:#f97316}
+canvas{border:2px solid #f9731633;border-radius:8px;max-width:100%}
+.msg{height:24px;font-size:.8rem;color:#f97316;margin-top:6px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🛡️ 脉冲塔防</h1>
+<div class="sub">点击放置炮塔，用脉冲消灭入侵者！V1经典 V2无尽</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
+<button id="bv2" onclick="setVer(2)">V2 无尽</button>
+</div>
+<div class="info-bar">
+<span>波次 <b id="sc">1</b></span>
+<span>分数 <b id="pts">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg"></div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-pulse-defense-v2';
+let W,H,GRID=40,towers=[],enemies=[],pulses=[],wave=1,score=0,lives=10,ver=1,playing=false,money=100,spawnTimer=0,spawnCount=0,totalToSpawn=5,spawnX=0;
+function setVer(v){ver=v;document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+document.getElementById('bv'+v).classList.add('active');
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();}
+function init(){
+let ms=Math.min(window.innerWidth-30,480);c.width=ms;c.height=ms;
+W=c.height;H=c.height;
+let padX=W+10;
+c.style.width=ms+'px';c.style.height=ms+'px';
+let tmp=c.width;c.width=ms;c.width=padX+ms;c.width=ms;
+W=ms;H=ms;
+towers=[];enemies=[];pulses=[];wave=1;score=0;lives=ver===1?10:5;money=100;spawnTimer=0;spawnCount=0;totalToSpawn=5;playing=true;
+spawnX=W+GRID/2;
+document.getElementById('sc').textContent=wave;document.getElementById('pts').textContent=score;
+document.getElementById('msg').textContent='金币: '+money+' 点击格子放置炮塔';draw();}
+function draw(){
+ctx.clearRect(0,0,W,H);
+ctx.fillStyle='#111';ctx.fillRect(0,0,W,H);
+for(let r=0;r<Math.ceil(H/GRID);r++)for(let cc=0;cc<Math.ceil(W/GRID);cc++){
+ctx.strokeStyle='#1a1a1a';ctx.lineWidth=1;
+ctx.strokeRect(cc*GRID,r*GRID,GRID,GRID);}
+ctx.fillStyle='#333';ctx.fillRect(W,0,20,H);
+ctx.fillStyle='#22c55e';ctx.font='bold 20px sans-serif';ctx.textAlign='center';
+ctx.fillText('→',W+10,H/2);
+enemies.forEach(e=>{
+ctx.fillStyle=e.color;ctx.shadowColor=e.color;ctx.shadowBlur=8;
+ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.fillText(e.hp,e.x,e.y+3);});
+towers.forEach(t=>{
+ctx.fillStyle='#f97316';ctx.shadowColor='#f97316';ctx.shadowBlur=10;
+ctx.fillRect(t.x-GRID/2+4,t.y-GRID/2+4,GRID-8,GRID-8);
+ctx.shadowBlur=0;
+ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';
+ctx.fillText('🛡',t.x,t.y+4);});
+pulses.forEach(p=>{
+ctx.strokeStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=15;
+ctx.lineWidth=3;ctx.globalAlpha=p.life/30;
+ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.stroke();
+ctx.globalAlpha=1;ctx.shadowBlur=0;});
+ctx.fillStyle='#fbbf24';ctx.font='14px sans-serif';ctx.textAlign='left';
+ctx.fillText('💰 '+money,W+25,30);
+ctx.fillText('💗 '+lives,W+25,50);
+ctx.fillText('波 '+wave,W+25,70);}
+function update(){
+if(!playing)return;
+spawnTimer++;
+if(spawnCount<totalToSpawn&&spawnTimer>60){
+spawnTimer=0;spawnCount++;
+let ey=Math.random()*(H-GRID*2)+GRID;
+enemies.push({x:spawnX,y:ey,r:GRID/3,hp:wave+2,maxHp:wave+2,color:`hsl(${30+wave*15},80%,55%)`,spd:0.8+wave*0.1});}
+enemies.forEach((e,i)=>{
+e.x-=e.spd;
+if(e.x<0){enemies.splice(i,1);lives--;document.getElementById('sc').textContent=wave;
+if(lives<=0){playing=false;document.getElementById('msg').textContent='💥 游戏结束！分数 '+score;
+let prev=parseInt(localStorage.getItem(BK)||'0');if(score>prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score;}}});
+towers.forEach(t=>{t.cool--;
+if(t.cool<=0){
+let nearest=enemies.filter(e=>Math.hypot(e.x-t.x,e.y-t.y)<GRID*4).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];
+if(nearest){t.cool=40;pulses.push({x:t.x,y:t.y,r:5,color:'#f97316',life:30,target:nearest});}}});
+pulses.forEach((p,i)=>{
+p.r+=4;p.life--;
+if(p.life<=0){pulses.splice(i,1);return;}
+enemies.forEach((e,ei)=>{
+if(Math.abs(p.x-e.x)<e.r+5&&Math.abs(p.y-e.y)<e.r+5){
+e.hp--;pulses.splice(i,1);
+if(e.hp<=0){enemies.splice(ei,1);score+=wave*10;money+=15;
+document.getElementById('pts').textContent=score;}});});
+if(spawnCount>=totalToSpawn&&enemies.length===0){
+wave++;totalToSpawn=ver===1?wave+4:wave+2;
+if(ver===2)lives=Math.min(10,lives+1);
+spawnCount=0;spawnTimer=-60;
+document.getElementById('sc').textContent=wave;}
+draw();requestAnimationFrame(update);}
+c.addEventListener('click',e=>{
+if(!playing)return;
+let mx=e.offsetX,my=e.offsetY;
+if(mx>W)return;
+let tx=Math.floor(mx/GRID)*GRID+GRID/2,ty=Math.floor(my/GRID)*GRID+GRID/2;
+if(towers.some(t=>t.x===tx&&t.y===ty))return;
+if(money<30){document.getElementById('msg').textContent='💰 金币不足！';return;}
+towers.push({x:tx,y:ty,cool:0});money-=30;
+document.getElementById('msg').textContent='💰 '+money;});
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();
+setTimeout(update,16);
+</script>
+</body>
+</html>

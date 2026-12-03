@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🌀 引力台球</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#a78bfa;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.2rem;margin:8px 0 2px;text-shadow:0 0 10px #a78bfa88}
+.sub{font-size:.7rem;color:#a78bfa66;margin-bottom:4px}
+.btn-row{display:flex;gap:5px;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+button{background:#0a0a1a;border:1px solid #a78bfa44;color:#a78bfa;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:.75rem;transition:all .2s;font-family:inherit}
+button:hover{background:#a78bfa22}
+button.active{background:#a78bfa33;border-color:#a78bfa}
+.info-bar{display:flex;gap:10px;font-size:.72rem;color:#a78bfa88;margin-bottom:4px}
+.info-bar b{color:#a78bfa}
+canvas{border:2px solid #a78bfa33;border-radius:6px;touch-action:none;max-width:98vw}
+.msg{height:20px;font-size:.7rem;color:#a78bfa;margin-top:3px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🌀 引力台球</h1>
+<div class="sub">击球进洞，黑洞引力扭曲球路！</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 单星</button>
+<button id="bv2" onclick="setVer(2)">V2 双星</button>
+<button onclick="startGame()">▶ 开始</button>
+</div>
+<div class="info-bar">
+<span>关卡 <b id="lvl">1</b></span>
+<span>进球 <b id="hits">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">拖动瞄准，松手击球</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-gravity-pool';
+let W,H,ver=1,level=1,holes=[],balls=[],aiming=false,aimX,aimY,power=0;
+let stars=[],running=false,animId,score=0;
+function setVer(v){
+  ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bv'+v).classList.add('active');resetState();
+}
+function resetState(){
+  if(animId)cancelAnimationFrame(animId);animId=null;
+  let sz=Math.min(window.innerWidth-16,480);W=c.width=sz;H=c.height=sz*0.7;
+  holes=[];balls=[];stars=[];running=false;score=0;power=0;
+  level=1;
+  document.getElementById('lvl').textContent=level;
+  document.getElementById('hits').textContent='0';
+  document.getElementById('sc').textContent='0';
+  updateBest();setupLevel();draw();
+}
+function setupLevel(){
+  holes=[];balls=[];
+  // holes (pockets)
+  let holeR=18;
+  holes.push({x:holeR,y:holeR,r:holeR});
+  holes.push({x:W-holeR,y:holeR,r:holeR});
+  holes.push({x:W/2,y:holeR,r:holeR});
+  holes.push({x:holeR,y:H-holeR,r:holeR});
+  holes.push({x:W-holeR,y:H-holeR,r:holeR});
+  holes.push({x:W/2,y:H-holeR,r:holeR});
+  // balls
+  balls.push({x:W*0.3,y:H*0.6,r:12,color:'#fff',vx:0,vy:0,alive:true}); // cue ball
+  for(let i=0;i<3+level;i++){
+    balls.push({x:W*0.6+Math.random()*W*0.3,y:20+Math.random()*(H*0.4),r:10,color:['#e00','#00e','#e0e','#ea0','#0ea'][i%5],vx:0,vy:0,alive:true});
+  }
+  // gravity stars
+  stars=ver===1?[{x:W/2,y:H/2,m:800}]:[{x:W*0.35,y:H/2,m:600},{x:W*0.65,y:H/2,m:600}];
+}
+function startGame(){resetState();running=true;animate()}
+function shoot(cue,mx,my){
+  let dx=mx-cue.x,dy=my-cue.y,dist=Math.sqrt(dx*dx+dy*dy);
+  let maxP=18;let p=Math.min(dist/8,maxP);
+  cue.vx=(dx/dist)*p;cue.vy=(dy/dist)*p;
+}
+function update(){
+  balls.forEach(b=>{
+    if(!b.alive)return;
+    // gravity
+    stars.forEach(s=>{
+      let dx=s.x-b.x,dy=s.y-b.y,dist=Math.sqrt(dx*dx+dy*dy);
+      let force=s.m/(dist*dist+1);
+      b.vx+=dx/dist*force*0.01;b.vy+=dy/dist*force*0.01;
+    });
+    b.x+=b.vx;b.y+=b.vy;
+    b.vx*=0.98;b.vy*=0.98; // friction
+    // wall bounce
+    if(b.x-b.r<0){b.x=b.r;b.vx=-b.vx*0.8}
+    if(b.x+b.r>W){b.x=W-b.r;b.vx=-b.vx*0.8}
+    if(b.y-b.r<0){b.y=b.r;b.vy=-b.vy*0.8}
+    if(b.y+b.r>H){b.y=H-b.r;b.vy=-b.vy*0.8}
+    // hole check
+    holes.forEach(h=>{
+      let dx=h.x-b.x,dy=h.y-b.y,dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<h.r+b.r){b.alive=false;score+=10;document.getElementById('hits').textContent=score;document.getElementById('sc').textContent=score}
+    });
+  });
+  // collision between balls
+  for(let i=0;i<balls.length;i++){for(let j=i+1;j<balls.length;j++){
+    let a=balls[i],b=balls[j];if(!a.alive||!b.alive)continue;
+    let dx=b.x-a.x,dy=b.y-a.y,dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<a.r+b.r){
+      let nx=dx/dist,ny=dy/dist;
+      let dvx=a.vx-b.vx,dvy=a.vy-b.vy;
+      let speed=dvx*nx+dvy*ny;
+      a.vx-=speed*nx;b.vx+=speed*nx;a.vy-=speed*ny;b.vy+=speed*ny;
+      let overlap=(a.r+b.r-dist)/2;
+      a.x-=nx*overlap;b.x+=nx*overlap;a.y-=ny*overlap;b.y+=ny*overlap;
+    }
+  }}
+  if(balls.filter(b=>b.alive&&b.color!=='#fff').length===0&&running){
+    running=false;level++;document.getElementById('lvl').textContent=level;
+    let b=+localStorage.getItem(BK)||0;if(score>b){localStorage.setItem(BK,score);updateBest()}
+    setTimeout(()=>{setupLevel();running=true;animate()},800);
+  }
+}
+function animate(){if(!running)return;update();draw();animId=requestAnimationFrame(animate)}
+function draw(){
+  ctx.fillStyle='#0a3320';ctx.fillRect(0,0,W,H);
+  // draw table border
+  ctx.strokeStyle='#4a2a00';ctx.lineWidth=12;ctx.strokeRect(6,6,W-12,H-12);
+  // draw stars
+  stars.forEach(s=>{ctx.fillStyle='#a78bfa44';ctx.beginPath();ctx.arc(s.x,s.y,20+Math.sin(Date.now()*0.003)*3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#a78bfa';ctx.beginPath();ctx.arc(s.x,s.y,6,0,Math.PI*2);ctx.fill()});
+  // draw holes
+  holes.forEach(h=>{ctx.fillStyle='#000';ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill()});
+  // draw balls
+  balls.forEach(b=>{if(!b.alive)return;ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#0002';ctx.lineWidth=1;ctx.stroke()});
+  // draw aim line
+  if(aiming){
+    let cue=balls.find(b=>b.color==='#fff'&&b.alive);if(!cue)return;
+    ctx.strokeStyle='#fff6';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(cue.x,cue.y);ctx.lineTo(aimX,aimY);ctx.stroke();ctx.setLineDash([]);
+  }
+}
+function updateBest(){let b=+localStorage.getItem(BK)||0;document.getElementById('bst').textContent=b||'-'}
+c.addEventListener('mousedown',e=>{if(!running)return;let rect=c.getBoundingClientRect();aimX=e.clientX-rect.left;aimY=e.clientY-rect.top;aiming=true});
+c.addEventListener('mousemove',e=>{if(!aiming)return;let rect=c.getBoundingClientRect();aimX=e.clientX-rect.left;aimY=e.clientY-rect.top;draw()});
+c.addEventListener('mouseup',e=>{if(!aiming)return;let rect=c.getBoundingClientRect();let mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  let cue=balls.find(b=>b.color==='#fff'&&b.alive);if(cue)shoot(cue,mx,my);aiming=false;draw()});
+// touch
+let tAim=false,tX,tY;c.addEventListener('touchstart',e=>{e.preventDefault();if(!running)return;let t=e.touches[0],rect=c.getBoundingClientRect();tX=t.clientX-rect.left;tY=t.clientY-rect.top;tAim=true},{passive:false});
+c.addEventListener('touchmove',e=>{if(!tAim)return;let t=e.touches[0],rect=c.getBoundingClientRect();tX=t.clientX-rect.left;tY=t.clientY-rect.top;draw()},{passive:false});
+c.addEventListener('touchend',e=>{if(!tAim)return;tAim=false;let cue=balls.find(b=>b.color==='#fff'&&b.alive);if(cue)shoot(cue,tX,tY);draw()});
+window.addEventListener('resize',resetState);resetState();
+</script>
+</body>
+</html>

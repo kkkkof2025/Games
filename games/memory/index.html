@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>记忆翻牌系列</title>
+  <style>
+    :root { --bg: #1e293b; --fg: #f1f5f9; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .container { text-align: center; }
+    h1 { margin: 0 0 15px; }
+    .controls { margin: 15px 0; }
+    button { padding: 8px 16px; margin: 5px; font-size: 14px; cursor: pointer; background: #3b82f6; color: white; border: none; border-radius: 6px; }
+    .version-btn { background: #475569; }
+    .version-btn.active { background: #3b82f6; }
+    #board { display: inline-grid; gap: 8px; margin: 15px 0; }
+    .card { width: 70px; height: 70px; background: #3b82f6; border: none; border-radius: 8px; cursor: pointer; font-size: 32px; display: flex; align-items: center; justify-content: center; transition: transform 0.3s; }
+    .card.flipped { background: #1e40af; transform: rotateY(180deg); }
+    .card.matched { background: #22c55e; cursor: default; }
+    .stats { font-size: 18px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🃏 记忆翻牌系列</h1>
+    <div class="controls">
+      <button class="version-btn active" onclick="loadVersion(1)">V1: 4×4</button>
+      <button class="version-btn" onclick="loadVersion(2)">V2: 6×4</button>
+      <button onclick="initGame()">新游戏</button>
+    </div>
+    <div class="stats">步数: <span id="moves">0</span> | 配对: <span id="matches">0</span>/<span id="total">8</span></div>
+    <div id="board"></div>
+    <p id="message"></p>
+  </div>
+  <script src="js/memory.js"></script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>💣 扫雷竞速</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a2e;color:#e94560;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.2rem;margin:8px 0 2px;text-shadow:0 0 10px #e9456088}
+.sub{font-size:.72rem;color:#e9456066;margin-bottom:4px}
+.btn-row{display:flex;gap:5px;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+button{background:#1a1a2e;border:1px solid #e9456044;color:#e94560;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:.75rem;transition:all .2s;font-family:inherit}
+button:hover{background:#e9456022}
+button.active{background:#e9456033;border-color:#e94560}
+button:disabled{opacity:.4;cursor:default}
+.info-bar{display:flex;gap:10px;font-size:.75rem;color:#e9456088;margin-bottom:4px}
+.info-bar b{color:#e94560}
+canvas{border:2px solid #e9456033;border-radius:6px;touch-action:none}
+.msg{height:20px;font-size:.72rem;color:#e94560;margin-top:3px;text-align:center}
+</style>
+</head>
+<body>
+<h1>💣 扫雷竞速</h1>
+<div class="sub">限时扫雷或无尽挑战！左键揭示，右键标旗</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 限时</button>
+<button id="bv2" onclick="setVer(2)">V2 无尽</button>
+<button onclick="startGame()">▶ 开始</button>
+</div>
+<div class="info-bar">
+<span>时间 <b id="timer">60</b></span>
+<span>雷 <b id="mines">10</b></span>
+<span>得分 <b id="sc">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">左键揭示格子，右键标记地雷</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-minesweeper-rush';
+let W,H,ver=1,grid=[],cols,rows,cellSz,mineCount,timer,score,gameOver,gameStarted,revealed,flagged,timerInterval;
+
+function setVer(v){
+  ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bv'+v).classList.add('active');resetState();
+}
+
+function resetState(){
+  if(timerInterval)clearInterval(timerInterval);timerInterval=null;
+  let sz=Math.min(window.innerWidth-16,420);
+  cols=ver===1?9:12;rows=ver===1?9:12;
+  cellSz=Math.floor(sz/cols);W=c.width=cellSz*cols;H=c.height=cellSz*rows;
+  mineCount=ver===1?10:30;
+  grid=[];for(let r=0;r<rows;r++){grid[r]=[];for(let cl=0;cl<cols;cl++)grid[r][cl]={mine:false,revealed:false,flagged:false,count:0}}
+  timer=ver===1?60:0;score=0;gameOver=false;gameStarted=false;revealed=0;flagged=0;
+  document.getElementById('timer').textContent=timer;
+  document.getElementById('mines').textContent=mineCount;
+  document.getElementById('sc').textContent='0';
+  updateBest();draw();
+}
+
+function placeMines(safeR,safeC){
+  let placed=0;
+  while(placed<mineCount){
+    let r=Math.floor(Math.random()*rows),cl=Math.floor(Math.random()*cols);
+    if(grid[r][cl].mine||Math.abs(r-safeR)<=1&&Math.abs(cl-safeC)<=1)continue;
+    grid[r][cl].mine=true;placed++;
+  }
+  for(let r=0;r<rows;r++)for(let cl=0;cl<cols;cl++){
+    if(grid[r][cl].mine)continue;let cnt=0;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      let nr=r+dr,nc=cl+dc;if(nr>=0&&nr<rows&&nc>=0&&nc<cols&&grid[nr][nc].mine)cnt++;
+    }
+    grid[r][cl].count=cnt;
+  }
+}
+
+function startGame(){
+  resetState();gameStarted=true;
+  document.getElementById('msg').textContent='点击格子开始！';
+  if(ver===2){timer=0;timerInterval=setInterval(()=>{if(!gameOver){timer++;document.getElementById('timer').textContent=timer}},1000)}
+  draw();
+}
+
+function reveal(r,cl){
+  if(r<0||r>=rows||cl<0||cl>=cols||grid[r][cl].revealed||grid[r][cl].flagged)return;
+  grid[r][cl].revealed=true;revealed++;
+  if(grid[r][cl].mine){gameOver=true;revealAll();document.getElementById('msg').textContent='💥 踩雷了！';return}
+  if(grid[r][cl].count===0){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)reveal(r+dr,cl+dc)}
+  score=ver===1?revealed*10:revealed*5;
+  document.getElementById('sc').textContent=score;
+  if(revealed===rows*cols-mineCount)win();
+}
+
+function win(){
+  gameOver=true;if(timerInterval)clearInterval(timerInterval);
+  let bonus=ver===1?timer*5:Math.max(0,500-timer*2);score+=bonus;
+  document.getElementById('sc').textContent=score;
+  let b=+localStorage.getItem(BK)||0;if(score>b){localStorage.setItem(BK,score);updateBest()}
+  document.getElementById('msg').textContent='🎉 通关！+'+bonus+'时间奖励';
+}
+
+function revealAll(){for(let r=0;r<rows;r++)for(let cl=0;cl<cols;cl++)if(grid[r][cl].mine)grid[r][cl].revealed=true}
+
+function updateBest(){let b=+localStorage.getItem(BK)||0;document.getElementById('bst').textContent=b||'-'}
+
+function flag(r,cl){
+  if(gameOver||grid[r][cl].revealed)return;
+  grid[r][cl].flagged=!grid[r][cl].flagged;
+  flagged+=grid[r][cl].flagged?1:-1;
+  document.getElementById('mines').textContent=mineCount-flagged;
+  draw();
+}
+
+function draw(){
+  ctx.fillStyle='#1a1a2e';ctx.fillRect(0,0,W,H);
+  for(let r=0;r<rows;r++)for(let cl=0;cl<cols;cl++){
+    let x=cl*cellSz,y=r*cellSz,g=grid[r][cl];
+    if(g.revealed){
+      ctx.fillStyle=g.mine?'#e94560':'#16213e';ctx.fillRect(x+1,y+1,cellSz-2,cellSz-2);
+      if(g.mine){ctx.fillStyle='#fff';ctx.font=(cellSz*0.6)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('💣',x+cellSz/2,y+cellSz/2)}
+      else if(g.count>0){ctx.fillStyle='#53868f';ctx.font='bold '+(cellSz*0.55)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(g.count,x+cellSz/2,y+cellSz/2)}
+    }else{
+      ctx.fillStyle='#0f3460';ctx.fillRect(x+1,y+1,cellSz-2,cellSz-2);
+      ctx.strokeStyle='#533483';ctx.strokeRect(x+1,y+1,cellSz-2,cellSz-2);
+      if(g.flagged){ctx.font=(cellSz*0.55)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🚩',x+cellSz/2,y+cellSz/2)}
+    }
+  }
+}
+
+c.addEventListener('click',e=>{
+  if(gameOver)return;let rect=c.getBoundingClientRect();
+  let cl=Math.floor((e.clientX-rect.left)/cellSz),r=Math.floor((e.clientY-rect.top)/cellSz);
+  if(r<0||r>=rows||cl<0||cl>=cols)return;
+  if(!gameStarted){
+    gameStarted=true;placeMines(r,cl);
+    if(ver===1){timer=60;timerInterval=setInterval(()=>{if(!gameOver){timer--;document.getElementById('timer').textContent=timer;if(timer<=0){gameOver=true;revealAll();document.getElementById('msg').textContent='⏰ 时间到！'}}},1000)}
+  }
+  reveal(r,cl);draw();
+});
+c.addEventListener('contextmenu',e=>{e.preventDefault();if(gameOver||!gameStarted)return;let rect=c.getBoundingClientRect();let cl=Math.floor((e.clientX-rect.left)/cellSz),r=Math.floor((e.clientY-rect.top)/cellSz);if(r>=0&&r<rows&&cl>=0&&cl<cols)flag(r,cl);draw()});
+// touch: long press to flag
+let touchTimer=null;c.addEventListener('touchstart',e=>{touchTimer=setTimeout(()=>{let t=e.touches[0],rect=c.getBoundingClientRect();let cl=Math.floor((t.clientX-rect.left)/cellSz),r=Math.floor((t.clientY-rect.top)/cellSz);if(r>=0&&r<rows&&cl>=0&&cl<cols)flag(r,cl);draw();touchTimer='flagged'},400)});
+c.addEventListener('touchend',e=>{if(touchTimer==='flagged'){touchTimer=null;return}clearTimeout(touchTimer);touchTimer=null});
+c.addEventListener('touchmove',()=>{if(touchTimer&&touchTimer!=='flagged')clearTimeout(touchTimer);touchTimer=null});
+
+window.addEventListener('resize',resetState);resetState();
+</script>
+</body>
+</html>
