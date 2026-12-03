@@ -1,70 +1,23 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>字母方块系列</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css">
-</head>
-<body>
-  <div class="grain"></div>
-  <div class="app-shell">
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">Boggle Arcade</p>
-        <h1>字母方块系列</h1>
-      </div>
-      <p class="subtitle">V1 3×3模式与V2 4×4模式，两种字母挑战。</p>
-    </header>
-
-    <main class="layout">
-      <aside class="library-panel">
-        <h2>版本选择</h2>
-        <div id="game-list" class="game-list" role="list"></div>
-        <div class="coming-soon">
-          <h3>扩展点</h3>
-          <p>可在js/中添加新版本游戏模块。</p>
-        </div>
-      </aside>
-
-      <section class="stage-panel">
-        <div class="stage-header">
-          <div>
-            <p id="active-game-tag" class="game-tag">当前版本</p>
-            <h2 id="active-game-title">字母方块</h2>
-            <p id="active-game-description" class="game-desc"></p>
-          </div>
-          <div class="controls">
-            <button id="start-btn" type="button">开始</button>
-            <button id="pause-btn" type="button">暂停</button>
-            <button id="restart-btn" type="button">重开</button>
-          </div>
-        </div>
-
-        <div class="canvas-frame">
-          <canvas id="game-canvas" width="960" height="540" aria-label="游戏画布"></canvas>
-        </div>
-
-        <div class="hud">
-          <div class="hud-item"><span>分数</span><strong id="score-value">0</strong></div>
-          <div class="hud-item"><span>生命</span><strong id="lives-value">-</strong></div>
-          <div class="hud-item"><span>关卡</span><strong id="level-value">1</strong></div>
-          <div class="hud-item"><span>状态</span><strong id="state-value">空闲</strong></div>
-        </div>
-
-        <p id="status-text" class="status-text">准备就绪</p>
-        <p id="instruction-text" class="instruction-text"></p>
-      </section>
-    </main>
-  </div>
-
-  <script src="js/game-registry.js"></script>
-  <script src="js/game-host.js"></script>
-  <script src="js/boggle-v1.js"></script>
-  <script src="js/boggle-v2.js"></script>
-  <script src="js/main.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>字母方块系列</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
+button{border:1px solid #ef4444;background:transparent;color:#ef4444;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>⚡ 字母方块系列</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400" tabindex="0"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+const COLOR='#ef4444',ICON='⚡',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;loop();}
+let score=0,px=160,items=[],tickN=0,running=true;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle=COLOR;ctx.fillRect(px-14,H-34,28,28);items.forEach(it=>{ctx.fillStyle='#f87171';ctx.fillRect(it.x-10,it.y,20,20);});ctx.fillStyle='#e8eefc';ctx.font='15px sans-serif';ctx.fillText('存活 '+score,12,24);}
+function loop(){if(!running)return;tickN++;if(tickN%18===0)items.push({x:24+Math.random()*(W-48),y:0});items.forEach(it=>it.y+=3.8);for(const it of items){if(it.y>H-38&&it.y<H-4&&Math.abs(it.x-px)<22){running=false;MSG.textContent='结束 · 存活 '+score;AGAIN.hidden=false;}}items=items.filter(it=>it.y<H);frame();if(running){score++;requestAnimationFrame(loop);}}
+cv.onmousemove=e=>{const r=cv.getBoundingClientRect();px=(e.clientX-r.left)*W/r.width;};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')px=Math.max(16,px-20);if(e.key==='ArrowRight')px=Math.min(W-16,px+20);});
+restart();
+</script></body></html>
