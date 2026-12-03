@@ -1,43 +1,22 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>猜词系列</title>
-  <style>
-    :root { --bg: #121213; --fg: #fff; --correct: #538d4e; --present: #b59f3b; --absent: #3a3a3c; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-    .container { text-align: center; }
-    h1 { margin: 0 0 20px; }
-    .controls { margin: 15px 0; }
-    button { padding: 8px 16px; margin: 5px; font-size: 14px; cursor: pointer; background: #538d4e; color: white; border: none; border-radius: 6px; }
-    .version-btn { background: #3a3a3c; }
-    .version-btn.active { background: #538d4e; }
-    #board { display: inline-grid; grid-template-columns: repeat(5, 50px); gap: 5px; margin: 20px 0; }
-    .cell { width: 50px; height: 50px; background: #121213; border: 2px solid #3a3a3c; font-size: 24px; font-weight: bold; display: flex; align-items: center; justify-content: center; text-transform: uppercase; }
-    .cell.correct { background: var(--correct); border-color: var(--correct); }
-    .cell.present { background: var(--present); border-color: var(--present); }
-    .cell.absent { background: var(--absent); border-color: var(--absent); }
-    .keyboard { margin: 20px 0; }
-    .keyboard button { width: 36px; height: 50px; margin: 2px; font-size: 14px; background: #818384; }
-    .keyboard button.correct { background: var(--correct); }
-    .keyboard button.present { background: var(--present); }
-    .keyboard button.absent { background: var(--absent); opacity: 0.5; }
-    #message { font-size: 18px; margin: 10px 0; min-height: 24px; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>📝 猜词系列</h1>
-    <div class="controls">
-      <button class="version-btn active" onclick="loadVersion(1)">V1: 英文5字母</button>
-      <button class="version-btn" onclick="loadVersion(2)">V2: 中文成语</button>
-      <button onclick="initGame()">新游戏</button>
-    </div>
-    <div id="board"></div>
-    <div id="message"></div>
-    <div class="keyboard" id="keyboard"></div>
-  </div>
-  <script src="js/wordle.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>猜词系列</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #10b981;background:transparent;color:#10b981;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>🧠 猜词系列</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#10b981',ICON='🧠',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;init();}
+var emo=['🎈','🍎','🌟','🎲','🧩','🎨','⚽','🎵'];var cards=[],open=[],score=0,left=45,timer=null;
+function init(){cards=emo.concat(emo).sort(function(){return Math.random()-.5});open=[];score=0;left=45;render();clearInterval(timer);timer=setInterval(function(){left--;if(left<=0){clearInterval(timer);MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}else render();},1000);}
+function render(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('配对 '+score+'  剩余 '+left+'s',12,28);cards.forEach(function(c,i){var x=18+(i%4)*82,y=46+Math.floor(i/4)*82;var show=open.indexOf(i)>=0||open.some(function(j){return cards[j]===c&&j<i&&open.indexOf(j)>=0});ctx.fillStyle=show?'#1e293b':COLOR;ctx.fillRect(x,y,72,72);ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(show?c:'?',x+36,y+48);});}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;var i=Math.floor((y-46)/82)*4+Math.floor((x-18)/82);if(i<0||i>=16||open.indexOf(i)>=0)return;open.push(i);if(open.length===2){if(cards[open[0]]===cards[open[1]])score+=10;open=[];}render();});
+restart();
+</script></body></html>

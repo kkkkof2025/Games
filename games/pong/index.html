@@ -1,41 +1,22 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>乒乓球系列</title>
-  <link rel="stylesheet" href="css/site.css">
-  <style>
-    :root { --bg: #0a1628; --fg: #e2e8f0; --accent: #22c55e; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-    .container { text-align: center; }
-    h1 { margin: 0 0 20px; }
-    .controls { margin: 20px 0; }
-    button { padding: 10px 20px; margin: 5px; font-size: 16px; cursor: pointer; background: #1e3a5f; color: white; border: 1px solid #3b82f6; border-radius: 8px; }
-    button:hover { background: #2563eb; }
-    #gameCanvas { border: 2px solid #3b82f6; border-radius: 8px; }
-    .score { font-size: 24px; margin: 10px 0; }
-    .version-select { margin: 20px 0; }
-    .version-btn { padding: 8px 16px; margin: 5px; background: #0f172a; border: 1px solid #475569; }
-    .version-btn.active { background: #3b82f6; border-color: #60a5fa; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>🏓 乒乓球系列</h1>
-    <div class="version-select">
-      <button class="version-btn active" onclick="loadVersion(1)">V1: 双人对战</button>
-      <button class="version-btn" onclick="loadVersion(2)">V2: 人机对战</button>
-    </div>
-    <div class="score">玩家1: <span id="score1">0</span> | 玩家2: <span id="score2">0</span></div>
-    <canvas id="gameCanvas" width="800" height="500"></canvas>
-    <div class="controls">
-      <button onclick="startGame()">开始游戏</button>
-      <button onclick="pauseGame()">暂停</button>
-      <button onclick="resetGame()">重置</button>
-    </div>
-    <p id="instructions">V1: 玩家1用W/S键，玩家2用↑/↓键</p>
-  </div>
-  <script src="js/pong.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>乒乓球系列</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #06b6d4;background:transparent;color:#06b6d4;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>✨ 乒乓球系列</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#06b6d4',ICON='✨',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;loop();}
+let ps=[],tickN=0;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ps.forEach(function(p){ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s);});ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('粒子 '+ps.length+' · 点击投放',12,28);}
+function loop(){tickN++;if(tickN%4===0&&ps.length<260)ps.push({x:20+Math.random()*320,y:10,s:3+Math.random()*5,c:['#f87171','#fbbf24','#34d399','#60a5fa',COLOR][Math.floor(Math.random()*5)],v:0.4+Math.random()*1.2});ps.forEach(function(p){p.y+=p.v;p.x+=Math.sin(p.y/30)*0.5;});ps=ps.filter(function(p){return p.y<H});frame();requestAnimationFrame(loop);}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;for(var i=0;i<14;i++)ps.push({x:x+(Math.random()-.5)*36,y:20,s:4,c:COLOR,v:1+Math.random()});});
+restart();
+</script></body></html>
