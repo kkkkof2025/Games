@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>色彩节拍</title>
+  <style>
+    :root { --bg: #0a0a1a; --accent: #22d3ee; --text: #eee; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      font-family: system-ui, "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+    }
+    h1 { font-size: 26px; margin: 8px 0; }
+    .top-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .version-select { display: flex; gap: 6px; }
+    .version-select button {
+      padding: 6px 14px; border: none; border-radius: 6px;
+      background: #1a1a2e; color: var(--text); cursor: pointer; font-size: 13px;
+    }
+    .version-select button.active { background: var(--accent); color: #000; }
+    .info { font-size: 15px; color: #aaa; }
+    .info span { color: var(--accent); font-weight: 700; }
+    canvas { border-radius: 12px; max-width: 100%; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+    button {
+      padding: 10px 20px; border: none; border-radius: 8px;
+      background: var(--accent); color: #000; font-size: 14px; cursor: pointer;
+    }
+    button.secondary { background: #1a1a2e; color: var(--text); }
+    .hint { font-size: 12px; color: #555; text-align: center; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>🎵 色彩节拍</h1>
+  <div class="top-row">
+    <div class="version-select">
+      <button class="active" data-v="1">V1 单色节拍</button>
+      <button data-v="2">V2 双色节拍</button>
+    </div>
+    <div class="info">分数: <span id="score">0</span> | 连击: <span id="combo">0</span></div>
+  </div>
+  <canvas id="canvas" width="400" height="500"></canvas>
+  <div class="controls">
+    <button onclick="newGame()">🔄 新游戏</button>
+    <button class="secondary" onclick="toggleMode()">🎯 切换模式</button>
+  </div>
+  <div class="hint">在节奏圈收缩到中心时点击 | 按对节奏得分</div>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let version = 1;
+let score = 0, combo = 0, bestCombo = 0;
+let animId = null;
+let beats = [];
+let lastBeat = 0;
+let beatInterval = 800;
+let nextBeatTime = 0;
+let playing = false;
+let dualMode = false;
+
+const LANES = version === 1 ? 1 : 2;
+const COLORS = ['#22d3ee','#f472b6','#fbbf24','#a3e635'];
+const LANE_COLORS = version === 1 ? ['#22d3ee'] : ['#22d3ee','#f472b6'];
+const CENTER_X = canvas.width / 2;
+const CENTER_Y = canvas.height - 80;
+
+function init() {
+  document.querySelectorAll('.version-select button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      version = parseInt(btn.dataset.v);
+      document.querySelectorAll('.version-select button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      newGame();
+    });
+  });
+  canvas.addEventListener('click', handleClick);
+  newGame();
+}
+
+function newGame() {
+  cancelAnimationFrame(animId);
+  score = 0; combo = 0; bestCombo = 0;
+  beats = [];
+  nextBeatTime = Date.now() + 1000;
+  playing = true;
+  beatInterval = version === 1 ? 800 : 600;
+  updateUI();
+  loop();
+}
+
+function toggleMode() {
+  dualMode = !dualMode;
+}
+
+function handleClick(e) {
+  if (!playing) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  let lane = 0;
+  if (version === 2) {
+    lane = mx < CENTER_X ? 0 : 1;
+  }
+  let hit = false;
+  beats.forEach(b => {
+    if (b.lane === lane && !b.hit) {
+      const dist = Math.sqrt((mx - CENTER_X) ** 2 + (my - CENTER_Y) ** 2);
+      if (dist < 60) {
+        b.hit = true;
+        hit = true;
+        const diff = Math.abs(b.r - 45);
+        if (diff < 8) {
+          score += 100 * (1 + combo * 0.1);
+          combo++;
+        } else if (diff < 15) {
+          score += 50 * (1 + combo * 0.1);
+          combo++;
+        } else if (diff < 25) {
+          score += 20;
+          combo = 0;
+        }
+        if (combo > bestCombo) bestCombo = combo;
+        updateUI();
+      }
+    }
+  });
+  if (!hit) combo = 0;
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById('score').textContent = Math.floor(score);
+  document.getElementById('combo').textContent = combo;
+}
+
+function loop() {
+  const now = Date.now();
+  ctx.fillStyle = '#0a0a1a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (now >= nextBeatTime) {
+    spawnBeat();
+    nextBeatTime += beatInterval;
+  }
+  update();
+  draw();
+  animId = requestAnimationFrame(loop);
+}
+
+function spawnBeat() {
+  if (version === 1) {
+    beats.push({ r: 150, lane: 0, hit: false, color: LANE_COLORS[0] });
+  } else {
+    const lane = Math.floor(Math.random() * 2);
+    beats.push({ r: 150, lane, hit: false, color: LANE_COLORS[lane] });
+    if (dualMode && Math.random() < 0.3) {
+      const other = 1 - lane;
+      beats.push({ r: 150, lane: other, hit: false, color: LANE_COLORS[other] });
+    }
+  }
+}
+
+function update() {
+  beats.forEach(b => {
+    b.r -= 2.5;
+  });
+  beats = beats.filter(b => !b.hit && b.r > 20);
+}
+
+function draw() {
+  for (let i = 0; i < 5; i++) {
+    const r = 150 - i * 25;
+    ctx.beginPath();
+    ctx.arc(CENTER_X, CENTER_Y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255,255,255,${0.1 - i * 0.015})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(CENTER_X, CENTER_Y, 45, 0, Math.PI * 2);
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  if (version === 2) {
+    ctx.beginPath();
+    ctx.moveTo(CENTER_X, 0);
+    ctx.lineTo(CENTER_X, canvas.height);
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  beats.forEach(b => {
+    const x = version === 2 && b.lane === 1 ? CENTER_X + (CENTER_X - CENTER_X) * 0.5 : CENTER_X - (CENTER_X - CENTER_X) * 0.5;
+    const ox = version === 2 ? (b.lane === 0 ? -60 : 60) : 0;
+    ctx.beginPath();
+    ctx.arc(CENTER_X + ox, CENTER_Y, b.r, 0, Math.PI * 2);
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(CENTER_X + ox, CENTER_Y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = b.color + '22';
+    ctx.fill();
+    if (b.r < 60) {
+      const alpha = (60 - b.r) / 15;
+      ctx.fillStyle = `rgba(255,255,255,${alpha * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(CENTER_X + ox, CENTER_Y, 45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  ctx.beginPath();
+  ctx.arc(CENTER_X, CENTER_Y, 45, 0, Math.PI * 2);
+  const grad = ctx.createRadialGradient(CENTER_X, CENTER_Y, 20, CENTER_X, CENTER_Y, 45);
+  grad.addColorStop(0, 'rgba(34,211,238,0.3)');
+  grad.addColorStop(1, 'rgba(34,211,238,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+  if (combo > 0) {
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${combo}x`, CENTER_X, CENTER_Y - 60);
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = '#aaa';
+    ctx.fillText('连击', CENTER_X, CENTER_Y - 45);
+  }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>维度转换</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#050510;color:#a855f7;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.3rem;margin:8px 0 4px;text-shadow:0 0 15px #a855f788}
+.sub{font-size:.75rem;color:#7c5faa;margin-bottom:6px}
+.btn-row{display:flex;gap:6px;margin-bottom:6px}
+button{background:#050510;border:1px solid #a855f744;color:#a855f7;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:.78rem;transition:all .2s;font-family:inherit}
+button:hover{background:#a855f722}
+button.active{background:#a855f733;border-color:#a855f7}
+.info-bar{display:flex;gap:14px;font-size:.78rem;color:#7c5faa;margin-bottom:6px}
+.info-bar b{color:#a855f7}
+canvas{border:2px solid #a855f733;border-radius:8px;max-width:100%;touch-action:none}
+.msg{height:22px;font-size:.78rem;color:#a855f7;margin-top:4px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🌀 维度转换</h1>
+<div class="sub">按空格切换维度，在2D和3D视图间穿越障碍！</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 双维度</button>
+<button id="bv2" onclick="setVer(2)">V2 三维度</button>
+<button onclick="startGame()">开始</button>
+</div>
+<div class="info-bar">
+<span>得分 <b id="sc">0</b></span>
+<span>维度 <b id="dim">2D</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">按空格切换维度，躲避障碍前进</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-dimension-shift';
+let W,H,ver=1,player,obstacles=[],score=0,speed=2,running=false,dim=0,maxDim=2;
+let animId=null,spawnTimer=0,dimCooldown=0;
+
+function setVer(v){
+  ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bv'+v).classList.add('active');
+  maxDim=ver===1?2:3;
+  resetState();
+}
+function resetState(){
+  let s=Math.min(window.innerWidth-20,420);W=c.width=s;H=c.height=s;
+  player={x:60,y:H/2,r:12,dim:0,vy:0};
+  obstacles=[];score=0;speed=2;spawnTimer=0;dimCooldown=0;dim=0;running=false;
+  document.getElementById('sc').textContent='0';
+  document.getElementById('dim').textContent=dimLabel(0);
+  draw();
+}
+function dimLabel(d){return ver===1?['2D','3D'][d]:['2D','3D','4D'][d];}
+function dimColor(d){return ['#a855f7','#22d3ee','#4ade80'][d]||'#a855f7';}
+function startGame(){
+  resetState();running=true;
+  document.getElementById('msg').textContent='';
+  animate();
+}
+function switchDim(){
+  if(dimCooldown>0||!running)return;
+  dim=(dim+1)%maxDim;
+  player.dim=dim;
+  dimCooldown=20;
+  document.getElementById('dim').textContent=dimLabel(dim);
+}
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();switchDim();}
+  if(e.code==='ArrowUp'){e.preventDefault();player.vy=-4;}
+  if(e.code==='ArrowDown'){e.preventDefault();player.vy=4;}
+});
+c.addEventListener('click',switchDim);
+c.addEventListener('touchstart',e=>{e.preventDefault();switchDim();},{passive:false});
+function spawnObstacle(){
+  let d=Math.floor(Math.random()*maxDim);
+  let h=40+Math.random()*60;
+  let y=Math.random()*(H-h);
+  obstacles.push({x:W+20,y,w:25,h,dim:d,passed:false});
+}
+function animate(){
+  if(!running)return;
+  // update
+  player.y+=player.vy;player.vy*=0.92;
+  if(player.y<player.r)player.y=player.r;
+  if(player.y>H-player.r)player.y=H-player.r;
+  if(dimCooldown>0)dimCooldown--;
+  spawnTimer++;
+  let spawnRate=Math.max(30,80-score);
+  if(spawnTimer>=spawnRate){spawnTimer=0;spawnObstacle();}
+  speed=2+score*0.02;
+  // move obstacles
+  for(let i=obstacles.length-1;i>=0;i--){
+    obstacles[i].x-=speed;
+    if(!obstacles[i].passed&&obstacles[i].x+obstacles[i].w<player.x){
+      obstacles[i].passed=true;score++;
+      document.getElementById('sc').textContent=score;
+    }
+    if(obstacles[i].x<-30){obstacles.splice(i,1);continue;}
+    // collision check (only same dim)
+    if(player.dim===obstacles[i].dim){
+      let o=obstacles[i];
+      if(player.x+player.r>o.x&&player.x-player.r<o.x+o.w&&
+         player.y+player.r>o.y&&player.y-player.r<o.y+o.h){
+        gameOver();return;
+      }
+    }
+  }
+  draw();
+  animId=requestAnimationFrame(animate);
+}
+function gameOver(){
+  running=false;
+  let prev=parseInt(localStorage.getItem(BK)||'0');
+  if(score>prev){localStorage.setItem(BK,score);}
+  document.getElementById('bst').textContent=Math.max(score,prev);
+  document.getElementById('msg').textContent='💥 游戏结束！得分 '+score+' (空格/点击重开)';
+}
+function draw(){
+  ctx.fillStyle='#050510';ctx.fillRect(0,0,W,H);
+  // dim background layers
+  for(let d=0;d<maxDim;d++){
+    let alpha=d===player.dim?0.08:0.03;
+    ctx.fillStyle=dimColor(d).replace(')',','+alpha+')').replace('#','');
+    // convert hex to rgba
+    let col=dimColor(d);
+    ctx.globalAlpha=alpha*3;ctx.fillStyle=col;
+    ctx.fillRect(0,d*(H/maxDim),W,H/maxDim);
+    ctx.globalAlpha=1;
+  }
+  // dim labels
+  ctx.font='11px sans-serif';ctx.textAlign='left';
+  for(let d=0;d<maxDim;d++){
+    ctx.fillStyle=d===player.dim?dimColor(d):dimColor(d)+'44';
+    ctx.fillText(dimLabel(d),4,14+d*16);
+  }
+  // obstacles
+  for(let o of obstacles){
+    let col=dimColor(o.dim);
+    let alpha=o.dim===player.dim?0.8:0.15;
+    ctx.globalAlpha=alpha;
+    ctx.fillStyle=col;
+    ctx.shadowColor=col;ctx.shadowBlur=o.dim===player.dim?8:0;
+    ctx.fillRect(o.x,o.y,o.w,o.h);
+    ctx.shadowBlur=0;
+    // dim indicator
+    ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(dimLabel(o.dim),o.x+o.w/2,o.y+o.h/2);
+    ctx.globalAlpha=1;
+  }
+  // player
+  ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
+  ctx.fillStyle=dimColor(player.dim);ctx.shadowColor=dimColor(player.dim);ctx.shadowBlur=15;
+  ctx.fill();ctx.shadowBlur=0;
+  // trail
+  ctx.beginPath();ctx.arc(player.x-20,player.y,player.r*0.6,0,Math.PI*2);
+  ctx.fillStyle=dimColor(player.dim)+'44';ctx.fill();
+}
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';
+resetState();
+</script>
+</body>
+</html>

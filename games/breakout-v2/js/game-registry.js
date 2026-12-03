@@ -1,0 +1,1 @@
+﻿(function(g){var r=[];function add(def){r.push(def);}function list(){return r;}function get(id){return r.find(function(x){return x.id===id;})||null;}g.GameRegistry={add:add,list:list,get:get};})(window);

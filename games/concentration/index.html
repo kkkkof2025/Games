@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>记忆翻牌</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #1a1a2e;
+  color: #e0e0e0;
+  font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+}
+h1 { font-size: 1.8rem; margin-bottom: 8px; color: #ffd700; letter-spacing: 2px; }
+.subtitle { font-size: 0.85rem; color: #888; margin-bottom: 16px; }
+.top-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.btn-group { display: flex; gap: 6px; }
+button {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-family: inherit;
+  transition: background 0.2s, transform 0.1s;
+}
+button:active { transform: scale(0.97); }
+.btn-v1 { background: #4a90d9; color: #fff; }
+.btn-v1.active { background: #2d6cb5; box-shadow: 0 0 0 2px #ffd700; }
+.btn-v2 { background: #d94a6a; color: #fff; }
+.btn-v2.active { background: #a52a4a; box-shadow: 0 0 0 2px #ffd700; }
+.btn-start { background: #27ae60; color: #fff; }
+.btn-start:hover { background: #219150; }
+#canvas-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+canvas {
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.info-bar {
+  display: flex;
+  gap: 24px;
+  margin-top: 12px;
+  font-size: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.info-bar span { color: #ccc; }
+.info-bar strong { color: #ffd700; }
+#msg {
+  margin-top: 10px;
+  font-size: 1.1rem;
+  color: #ffd700;
+  min-height: 28px;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+<h1>🎴 记忆翻牌</h1>
+<p class="subtitle">翻开卡牌，找出所有配对</p>
+<div class="top-bar">
+  <div class="btn-group">
+    <button class="btn-v1 active" id="btnV1">经典模式</button>
+    <button class="btn-v2" id="btnV2">挑战模式</button>
+  </div>
+  <button class="btn-start" id="btnStart">开始游戏</button>
+</div>
+<div id="canvas-wrap">
+  <canvas id="canvas"></canvas>
+</div>
+<div class="info-bar">
+  <span>分数: <strong id="scoreEl">0</strong></span>
+  <span>最高分: <strong id="bestEl">--</strong></span>
+  <span id="timerLabel">剩余: <strong id="timerEl">60</strong>秒</span>
+  <span>配对: <strong id="pairsEl">0/8</strong></span>
+</div>
+<div id="msg"></div>
+<script src="js/game.js"></script>
+</body>
+</html>

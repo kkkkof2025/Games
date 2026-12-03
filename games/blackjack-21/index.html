@@ -1,0 +1,142 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>21点 - Blackjack</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#fff;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{font-size:1.4rem;margin:12px 0 6px;color:#22c55e;text-shadow:0 0 20px #22c55e88}
+.sub{font-size:.8rem;color:#666;margin-bottom:10px}
+.btn-row{display:flex;gap:8px;margin-bottom:10px}
+button{background:#111;border:1px solid #22c55e44;color:#22c55e;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.85rem;transition:all .2s}
+button:hover{background:#22c55e22}
+button.active{background:#22c55e33;border-color:#22c55e}
+button:disabled{opacity:.4;cursor:not-allowed}
+.info-bar{display:flex;gap:16px;font-size:.8rem;color:#888;margin-bottom:8px}
+.info-bar span b{color:#22c55e}
+canvas{border:2px solid #22c55e33;border-radius:8px;max-width:100%}
+.msg{height:24px;font-size:.8rem;color:#22c55e;margin-top:6px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🃏 21点</h1>
+<div class="sub">V1经典模式 V2计时模式（60秒内比电脑赢更多局）</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
+<button id="bv2" onclick="setVer(2)">V2 计时</button>
+</div>
+<div class="info-bar">
+<span>你 <b id="sc1">0</b></span>
+<span>电脑 <b id="sc2">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">点击 开始 按钮开始游戏</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-blackjack-v2';
+const SUITS=['♥','♠','♦','♣'];
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+let ver=1,W,H,deck=[],player=[],dealer=[],pScore=0,dScore=0,wins=0,losses=0,phase='bet',bet=10,balance=500,timer=0,timeLeft=60,playing=false;
+function setVer(v){ver=v;document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+document.getElementById('bv'+v).classList.add('active');
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';resetGame();}
+function resetGame(){
+deck=[];for(let s of SUITS)for(let r of RANKS)deck.push(s+r);
+for(let i=deck.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+player=[];dealer=[];pScore=0;dScore=0;phase='start';
+if(ver===2&&timer>0){timeLeft=60;}
+draw();}
+function drawCard(who){let c=deck.pop();who.push(c);return calcScore(who);}
+function calcScore(h){let s=0,a=0;for(let c of h){let v=c.slice(0,-1);if(v==='A')a++;else if(['K','Q','J'].includes(v))s+=10;else s+=parseInt(v);}
+s+=a;while(s<=11&&a>0){s+=10;a--;}return s;}
+function init(){
+let ms=Math.min(window.innerWidth-30,500);c.width=ms;c.height=ms;
+W=c.width;H=c.height;
+if(ver===2&&!playing){timer=setInterval(()=>{timeLeft--;if(timeLeft<=0){endGame();}},1000);}
+balance=500;wins=0;losses=0;resetGame();draw();}
+function draw(){
+ctx.clearRect(0,0,W,H);
+ctx.fillStyle='#0d1a0d';ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#22c55e';ctx.font='bold 14px sans-serif';ctx.textAlign='center';
+ctx.fillText('庄家',W/2,30);
+ctx.fillText('你',W/2,H/2+10);
+let pS=calcScore(player),dS=calcScore(dealer);
+if(phase!=='start'){
+ctx.fillStyle='#aaa';ctx.font='12px sans-serif';
+ctx.fillText('点数: '+(phase==='dealer'?dS:dS+' + ?'),W/2,55);
+ctx.fillText('点数: '+pS,W/2,H/2+30);}
+let cY=70,cx=W/2-(dealer.length-1)*25;
+dealer.forEach((card,i)=>{let reveal=phase!=='start'&&(i>0||phase==='dealer');
+ctx.fillStyle=reveal?'#fff':'#333';ctx.strokeStyle=reveal?'#22c55e':'#555';
+ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(cx+i*50-20,70,40,56,4);ctx.fill();ctx.stroke();
+if(reveal){
+let s=card.slice(-1),v=card.slice(0,-1);
+ctx.fillStyle=s==='♥'||s==='♦'?'#e53e3e':'#aaa';
+ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+ctx.fillText(v,W/2+(i-(dealer.length-1)/2)*50,cY+25);
+ctx.font='20px sans-serif';ctx.fillText(s,W/2+(i-(dealer.length-1)/2)*50,cY+48);}
+else{ctx.fillStyle='#555';ctx.font='20px sans-serif';ctx.fillText('?',W/2+(i-(dealer.length-1)/2)*50,cY+40);}
+});
+ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.fillText('余额: '+balance,W/2,H-40);
+ctx.fillText('胜: '+wins+' 负: '+losses,W/2,H-24);
+if(ver===2&&timer>0)ctx.fillText('⏱ '+timeLeft+'s',W/2,18);
+let py=H/2+55,px=W/2-(player.length-1)*25;
+player.forEach((card,i)=>{
+ctx.fillStyle='#fff';ctx.strokeStyle='#22c55e';ctx.lineWidth=1;
+ctx.beginPath();ctx.roundRect(px+i*50-20,py,40,56,4);ctx.fill();ctx.stroke();
+let s=card.slice(-1),v=card.slice(0,-1);
+ctx.fillStyle=s==='♥'||s==='♦'?'#e53e3e':'#aaa';
+ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+ctx.fillText(v,W/2+(i-(player.length-1)/2)*50,py+25);
+ctx.font='20px sans-serif';ctx.fillText(s,W/2+(i-(player.length-1)/2)*50,py+48);});
+if(phase==='start'){ctx.fillStyle='#22c55e88';ctx.fillRect(W/2-60,H-100,120,36);ctx.fillStyle='#fff';
+ctx.font='14px sans-serif';ctx.fillText('开始游戏',W/2,H-76);}
+else if(phase==='player'){
+ctx.fillStyle='#22c55e88';ctx.fillRect(W/2-80,H-100,76,36);ctx.fillStyle='#fff';
+ctx.font='14px sans-serif';ctx.fillText('要牌',W/2-42,H-76);
+ctx.fillStyle='#e53e3e88';ctx.fillRect(W/2+4,H-100,76,36);ctx.fillStyle='#fff';
+ctx.fillText('停牌',W/2+42,H-76);}
+else if(phase==='dealer'){
+ctx.fillStyle='#ffd70088';ctx.fillRect(W/2-60,H-100,120,36);ctx.fillStyle='#fff';
+ctx.font='14px sans-serif';ctx.fillText('继续',W/2,H-76);}}
+function hit(){
+if(phase!=='player')return;
+let s=drawCard(player);
+if(s>21){phase='bust';wins++;losses++;balance-=bet;
+document.getElementById('sc1').textContent=wins;document.getElementById('sc2').textContent=losses;
+document.getElementById('msg').textContent='💥 爆牌！你输了';draw();return;}
+draw();}
+function stand(){
+if(phase!=='player')return;
+phase='dealer';
+while(calcScore(dealer)<17)drawCard(dealer);
+let pS=calcScore(player),dS=calcScore(dealer);
+if(dS>21||pS>dS){wins++;balance+=bet;document.getElementById('msg').textContent='🎉 你赢了！';
+}else if(pS<dS){losses++;balance-=bet;document.getElementById('msg').textContent='💻 庄家赢了';
+}else{document.getElementById('msg').textContent='🤝 平局';}
+document.getElementById('sc1').textContent=wins;document.getElementById('sc2').textContent=losses;
+draw();}
+function endGame(){
+clearInterval(timer);timer=0;playing=false;
+let sc=wins*100-losses*50;
+document.getElementById('msg').textContent=`⏱ 时间到！最终比分 ${wins}-${losses}`;
+let prev=parseInt(localStorage.getItem(BK)||'0');
+if(sc>prev){localStorage.setItem(BK,sc);document.getElementById('bst').textContent=sc}
+}
+c.addEventListener('click',e=>{
+let mx=e.offsetX,my=e.offsetY;
+if(phase==='start'){
+drawCard(player);drawCard(dealer);drawCard(player);drawCard(dealer);
+phase='player';draw();}
+else if(phase==='player'){
+if(mx>W/2-80&&mx<W/2-4&&my>H-100&&my<H-64)hit();
+if(mx>W/2+4&&mx<W/2+80&&my>H-100&&my<H-64)stand();}
+else if(phase==='dealer'||phase==='bust'){
+resetGame();}});
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();
+</script>
+</body>
+</html>

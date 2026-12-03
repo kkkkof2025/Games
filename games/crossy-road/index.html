@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>过马路 🐔 Crossy Road</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a3a1a;
+            color: #22c55e;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 9/16;
+            background: #1a3a1a;
+            border: 2px solid #22c55e;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #1a3a1a;
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(26, 58, 26, 0.95);
+            z-index: 10;
+        }
+
+        #ui.hidden {
+            display: none;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #22c55e;
+        }
+
+        .emoji {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: transparent;
+            color: #22c55e;
+            border: 2px solid #22c55e;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            margin: 10px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+            min-width: 200px;
+        }
+
+        .btn:hover {
+            background: #22c55e;
+            color: #1a3a1a;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.2em;
+            font-weight: bold;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .hud-item {
+            background: rgba(26, 58, 26, 0.8);
+            padding: 5px 15px;
+            border-radius: 5px;
+            border: 1px solid #22c55e;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(26, 58, 26, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+        }
+
+        #gameOver.show {
+            display: flex;
+        }
+
+        .stats {
+            font-size: 1.5em;
+            margin: 10px 0;
+        }
+
+        .best {
+            color: #fbbf24;
+        }
+
+        @media (max-width: 600px) {
+            #gameContainer {
+                max-width: 100%;
+                border: none;
+                border-radius: 0;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .emoji {
+                font-size: 3em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="hud">
+            <div class="hud-item" id="scoreDisplay">分数: 0</div>
+            <div class="hud-item" id="livesDisplay">❤️❤️❤️</div>
+            <div class="hud-item" id="timerDisplay">⏱️ 60</div>
+            <div class="hud-item" id="levelDisplay">关卡: 1</div>
+        </div>
+
+        <div id="ui">
+            <div class="emoji">🐔</div>
+            <h1>过马路</h1>
+            <p style="margin-bottom: 30px; font-size: 1.1em;">经典 Crossy Road 游戏</p>
+            <button class="btn" onclick="startGame('classic')">🎮 经典模式</button>
+            <p style="font-size: 0.9em; margin: 5px 0 15px 0; opacity: 0.8;">3条生命 · 穿越车道和河流</p>
+            <button class="btn" onclick="startGame('speed')">⚡ 极速模式</button>
+            <p style="font-size: 0.9em; margin: 5px 0 20px 0; opacity: 0.8;">60秒限时 · 无限生命 · 速度更快</p>
+            <p style="font-size: 0.85em; opacity: 0.6; margin-top: 20px;">最高分: <span id="bestScoreDisplay">0</span></p>
+        </div>
+
+        <div id="gameOver">
+            <h1 style="font-size: 2.5em; margin-bottom: 30px;">游戏结束</h1>
+            <div class="stats">得分: <span id="finalScore">0</span></div>
+            <div class="stats best">最高分: <span id="finalBest">0</span></div>
+            <button class="btn" onclick="restartGame()" style="margin-top: 30px;">🔄 再来一局</button>
+            <button class="btn" onclick="backToMenu()" style="margin-top: 10px;">🏠 返回菜单</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const ui = document.getElementById('ui');
+        const gameOver = document.getElementById('gameOver');
+        const hud = document.getElementById('hud');
+
+        // 游戏配置
+        const COLS = 9;
+        const ROWS = 21;
+        let CELL_SIZE;
+        let gameState = 'menu'; // menu, playing, gameover
+        let gameMode = 'classic'; // classic, speed
+        let score = 0;
+        let bestScore = parseInt(localStorage.getItem('best-crossy-road') || '0');
+        let level = 1;
+        let lives = 3;
+        let timer = 60;
+        let gameSpeed = 1;
+        let lastTime = 0;
+        let timerInterval;
+
+        // 玩家
+        let player = { x: 4, y: ROWS - 2, moving: false };
+
+        // 车道和河流的行定义
+        const ROAD_ROWS = [15, 14, 13, 11, 10, 9];
+        const RIVER_ROWS = [7, 6, 5, 3, 2];
+        const SAFE_ROWS = [ROWS - 1, 16, 12, 8, 4, 1, 0];
+
+        // 车辆和木头
+        let vehicles = [];
+        let logs = [];
+
+        // 触摸控制
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        // 初始化最高分显示
+        document.getElementById('bestScoreDisplay').textContent = bestScore;
+
+        function resizeCanvas() {
+            const container = document.getElementById('gameContainer');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            CELL_SIZE = Math.min(canvas.width / COLS, canvas.height / ROWS);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // 游戏初始化
+        function initGame() {
+            player = { x: 4, y: ROWS - 2, moving: false };
+            score = 0;
+            level = 1;
+            lives = gameMode === 'classic' ? 3 : 999;
+            timer = 60;
+            gameSpeed = 1;
+            vehicles = [];
+            logs = [];
+
+            // 初始化车辆
+            ROAD_ROWS.forEach((row, idx) => {
+                const direction = idx % 2 === 0 ? 1 : -1;
+                const numVehicles = 2 + Math.floor(idx / 2);
+                for (let i = 0; i < numVehicles; i++) {
+                    vehicles.push({
+                        x: (i * (canvas.width / numVehicles) + Math.random() * 50) % canvas.width,
+                        y: row,
+                        direction,
+                        speed: (1 + Math.random() * 0.5) * gameSpeed,
+                        width: CELL_SIZE * 1.5,
+                        height: CELL_SIZE * 0.8
+                    });
+                }
+            });
+
+            // 初始化木头
+            RIVER_ROWS.forEach((row, idx) => {
+                const direction = idx % 2 === 0 ? 1 : -1;
+                const numLogs = 2;
+                for (let i = 0; i < numLogs; i++) {
+                    logs.push({
+                        x: (i * (canvas.width / numLogs) + Math.random() * 80) % canvas.width,
+                        y: row,
+                        direction,
+                        speed: (0.5 + Math.random() * 0.3) * gameSpeed,
+                        width: CELL_SIZE * 3,
+                        height: CELL_SIZE * 0.8
+                    });
+                }
+            });
+
+            updateHUD();
+        }
+
+        function startGame(mode) {
+            gameMode = mode;
+            gameState = 'playing';
+            ui.classList.add('hidden');
+            gameOver.classList.remove('show');
+            hud.style.display = 'flex';
+            
+            initGame();
+
+            if (mode === 'speed') {
+                timer = 60;
+                timerInterval = setInterval(() => {
+                    timer--;
+                    if (timer <= 0) {
+                        endGame();
+                    }
+                }, 1000);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function restartGame() {
+            startGame(gameMode);
+        }
+
+        function backToMenu() {
+            gameState = 'menu';
+            ui.classList.remove('hidden');
+            gameOver.classList.remove('show');
+            hud.style.display = 'none';
+            if (timerInterval) clearInterval(timerInterval);
+        }
+
+        function endGame() {
+            gameState = 'gameover';
+            if (timerInterval) clearInterval(timerInterval);
+            
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('best-crossy-road', bestScore.toString());
+            }
+
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalBest').textContent = bestScore;
+            document.getElementById('bestScoreDisplay').textContent = bestScore;
+            
+            gameOver.classList.add('show');
+        }
+
+        function updateHUD() {
+            document.getElementById('scoreDisplay').textContent = `分数: ${score}`;
+            document.getElementById('levelDisplay').textContent = `关卡: ${level}`;
+            
+            if (gameMode === 'classic') {
+                document.getElementById('livesDisplay').textContent = '❤️'.repeat(lives);
+                document.getElementById('timerDisplay').style.display = 'none';
+            } else {
+                document.getElementById('livesDisplay').style.display = 'none';
+                document.getElementById('timerDisplay').style.display = 'block';
+                document.getElementById('timerDisplay').textContent = `⏱️ ${timer}`;
+            }
+        }
+
+        function movePlayer(dx, dy) {
+            if (gameState !== 'playing' || player.moving) return;
+
+            const newX = player.x + dx;
+            const newY = player.y + dy;
+
+            // 边界检查
+            if (newX < 0 || newX >= COLS || newY < 0 || newY >= ROWS) return;
+
+            player.x = newX;
+            player.y = newY;
+            player.moving = true;
+
+            // 得分：向上移动得分
+            if (dy === -1) {
+                score++;
+                if (score % 10 === 0) {
+                    level++;
+                    gameSpeed += 0.2;
+                    updateSpeed();
+                }
+            }
+
+            updateHUD();
+            setTimeout(() => { player.moving = false; }, 100);
+        }
+
+        function updateSpeed() {
+            vehicles.forEach(v => {
+                v.speed = Math.abs(v.speed) * (1 + 0.1) * (v.speed > 0 ? 1 : -1);
+            });
+            logs.forEach(l => {
+                l.speed = Math.abs(l.speed) * (1 + 0.05) * (l.speed > 0 ? 1 : -1);
+            });
+        }
+
+        function checkCollision() {
+            const playerPixelX = player.x * CELL_SIZE + CELL_SIZE / 2;
+            const playerPixelY = player.y * CELL_SIZE + CELL_SIZE / 2;
+
+            // 检查车辆碰撞
+            for (let v of vehicles) {
+                if (player.y === v.y) {
+                    if (Math.abs(playerPixelX - v.x) < v.width / 2 + CELL_SIZE / 3) {
+                        return 'car';
+                    }
+                }
+            }
+
+            // 检查河流
+            if (RIVER_ROWS.includes(player.y)) {
+                let onLog = false;
+                for (let l of logs) {
+                    if (player.y === l.y) {
+                        if (Math.abs(playerPixelX - l.x) < l.width / 2 + CELL_SIZE / 3) {
+                            onLog = true;
+                            // 随木头移动
+                            player.x += l.direction * l.speed * 0.1 / CELL_SIZE;
+                            break;
+                        }
+                    }
+                }
+                if (!onLog) return 'water';
+            }
+
+            return null;
+        }
+
+        function update() {
+            if (gameState !== 'playing') return;
+
+            // 更新车辆位置
+            vehicles.forEach(v => {
+                v.x += v.speed * 2;
+                if (v.x > canvas.width + v.width) v.x = -v.width;
+                if (v.x < -v.width) v.x = canvas.width + v.width;
+            });
+
+            // 更新木头位置
+            logs.forEach(l => {
+                l.x += l.speed * 2;
+                if (l.x > canvas.width + l.width) l.x = -l.width;
+                if (l.x < -l.width) l.x = canvas.width + l.width;
+            });
+
+            // 碰撞检测
+            const collision = checkCollision();
+            if (collision === 'car' || collision === 'water') {
+                if (gameMode === 'classic') {
+                    lives--;
+                    updateHUD();
+                    if (lives <= 0) {
+                        endGame();
+                    } else {
+                        player.x = 4;
+                        player.y = ROWS - 2;
+                    }
+                } else {
+                    // 极速模式无限生命，但重置位置
+                    player.x = 4;
+                    player.y = ROWS - 2;
+                }
+            }
+
+            // 胜利条件：到达顶部
+            if (player.y === 0) {
+                score += 10;
+                player.x = 4;
+                player.y = ROWS - 2;
+                updateHUD();
+            }
+        }
+
+        function draw() {
+            // 清空画布
+            ctx.fillStyle = '#1a3a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制网格
+            for (let row = 0; row < ROWS; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    const x = col * CELL_SIZE;
+                    const y = row * CELL_SIZE;
+
+                    // 根据行类型设置颜色
+                    if (ROAD_ROWS.includes(row)) {
+                        ctx.fillStyle = '#2d5a2d';
+                    } else if (RIVER_ROWS.includes(row)) {
+                        ctx.fillStyle = '#1a4a6a';
+                    } else if (row === 0) {
+                        ctx.fillStyle = '#3d2d1a'; // 终点
+                    } else {
+                        ctx.fillStyle = '#1a3a1a';
+                    }
+                    
+                    ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+
+                    // 绘制网格线
+                    ctx.strokeStyle = '#22c55e33';
+                    ctx.lineWidth = 0.5;
+                    ctx.strokeRect(x, y, CELL_SIZE, CELL_SIZE);
+                }
+            }
+
+            // 绘制车道线
+            ROAD_ROWS.forEach(row => {
+                ctx.strokeStyle = '#ffff0033';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([10, 10]);
+                ctx.beginPath();
+                ctx.moveTo(0, row * CELL_SIZE + CELL_SIZE / 2);
+                ctx.lineTo(canvas.width, row * CELL_SIZE + CELL_SIZE / 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            });
+
+            // 绘制河流波纹
+            RIVER_ROWS.forEach(row => {
+                ctx.fillStyle = '#00aaff33';
+                for (let i = 0; i < 5; i++) {
+                    ctx.beginPath();
+                    ctx.arc(
+                        (i * canvas.width / 5 + Date.now() / 1000 * 20) % canvas.width,
+                        row * CELL_SIZE + CELL_SIZE / 2 + Math.sin(Date.now() / 1000 + i) * 5,
+                        3,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+                }
+            });
+
+            // 绘制车辆
+            vehicles.forEach(v => {
+                ctx.fillStyle = v.direction > 0 ? '#ff4444' : '#4444ff';
+                ctx.fillRect(
+                    v.x - v.width / 2,
+                    v.y * CELL_SIZE + CELL_SIZE / 2 - v.height / 2,
+                    v.width,
+                    v.height
+                );
+                // 车窗
+                ctx.fillStyle = '#ffff44';
+                ctx.fillRect(
+                    v.x - v.width / 4,
+                    v.y * CELL_SIZE + CELL_SIZE / 2 - v.height / 4,
+                    v.width / 2,
+                    v.height / 2
+                );
+            });
+
+            // 绘制木头
+            logs.forEach(l => {
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(
+                    l.x - l.width / 2,
+                    l.y * CELL_SIZE + CELL_SIZE / 2 - l.height / 2,
+                    l.width,
+                    l.height
+                );
+                // 木纹
+                ctx.strokeStyle = '#654321';
+                ctx.lineWidth = 2;
+                for (let i = 0; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(l.x - l.width / 2 + i * l.width / 3, l.y * CELL_SIZE + CELL_SIZE / 2 - l.height / 2);
+                    ctx.lineTo(l.x - l.width / 2 + i * l.width / 3, l.y * CELL_SIZE + CELL_SIZE / 2 + l.height / 2);
+                    ctx.stroke();
+                }
+            });
+
+            // 绘制玩家（小鸡）
+            const playerX = player.x * CELL_SIZE + CELL_SIZE / 2;
+            const playerY = player.y * CELL_SIZE + CELL_SIZE / 2;
+            
+            ctx.font = `${CELL_SIZE * 0.8}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🐔', playerX, playerY);
+
+            // 绘制终点旗帜
+            ctx.fillStyle = '#ffd700';
+            ctx.fillRect(3 * CELL_SIZE, CELL_SIZE / 4, CELL_SIZE * 3, CELL_SIZE * 0.6);
+            ctx.fillStyle = '#ff0000';
+            ctx.font = `${CELL_SIZE * 0.5}px Arial`;
+            ctx.fillText('🏁', 4 * CELL_SIZE + CELL_SIZE / 2, CELL_SIZE / 2 + 5);
+        }
+
+        function gameLoop(timestamp) {
+            if (gameState !== 'playing') return;
+
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+
+            update();
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            if (gameState !== 'playing') return;
+
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    movePlayer(0, -1);
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    movePlayer(0, 1);
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    movePlayer(-1, 0);
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    movePlayer(1, 0);
+                    break;
+            }
+            e.preventDefault();
+        });
+
+        // 触摸控制
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            if (gameState !== 'playing') return;
+            e.preventDefault();
+
+            const touchEndX = e.changedTouches[0].clientX;
+            const touchEndY = e.changedTouches[0].clientY;
+
+            const dx = touchEndX - touchStartX;
+            const dy = touchEndY - touchStartY;
+
+            const minSwipe = 30;
+
+            if (Math.abs(dx) > Math.abs(dy)) {
+                if (Math.abs(dx) > minSwipe) {
+                    movePlayer(dx > 0 ? 1 : -1, 0);
+                }
+            } else {
+                if (Math.abs(dy) > minSwipe) {
+                    movePlayer(0, dy > 0 ? 1 : -1);
+                }
+            }
+        }, { passive: false });
+
+        // 初始绘制
+        draw();
+    </script>
+</body>
+</html>

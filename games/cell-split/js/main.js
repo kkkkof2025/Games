@@ -1,0 +1,1 @@
+document.getElementById('restart-btn').addEventListener('click',function(){var tag=document.getElementById('active-game-tag').textContent;if(tag&&tag!=='当前版本'){var s=document.getElementById('game-script');if(s)s.remove();var ns=document.createElement('script');ns.id='game-script';ns.src='js/'+tag+'.js';document.body.appendChild(ns);}});

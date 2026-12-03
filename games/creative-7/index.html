@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>剪纸工坊</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
+button{border:1px solid #ec4899;background:transparent;color:#ec4899;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>✨ 剪纸工坊</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400" tabindex="0"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+const COLOR='#ec4899',ICON='✨',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;clear();}
+
+let drawing=false,last=null;
+ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);
+cv.onpointerdown=e=>{drawing=true;last=pos(e);};
+cv.onpointerup=()=>{drawing=false;last=null;};
+cv.onpointermove=e=>{if(!drawing)return;const p=pos(e);ctx.strokeStyle=COLOR;ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;};
+function pos(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+function clear(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);}
+
+restart();
+</script></body></html>

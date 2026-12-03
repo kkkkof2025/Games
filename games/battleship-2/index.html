@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🚢 海战棋</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#071020;color:#4fc3f7;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.2rem;margin:8px 0 2px;text-shadow:0 0 10px #4fc3f788}
+.sub{font-size:.7rem;color:#4fc3f766;margin-bottom:4px}
+.btn-row{display:flex;gap:5px;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+button{background:#071020;border:1px solid #4fc3f744;color:#4fc3f7;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:.75rem;transition:all .2s;font-family:inherit}
+button:hover{background:#4fc3f722}
+button.active{background:#4fc3f733;border-color:#4fc3f7}
+.info-bar{display:flex;gap:10px;font-size:.72rem;color:#4fc3f788;margin-bottom:4px}
+.info-bar b{color:#4fc3f7}
+canvas{border:2px solid #4fc3f733;border-radius:6px;touch-action:none}
+.msg{height:20px;font-size:.72rem;color:#4fc3f7;margin-top:3px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🚢 海战棋</h1>
+<div class="sub">点击敌方海域攻击，击沉所有敌舰！</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典5舰</button>
+<button id="bv2" onclick="setVer(2)">V2 快节奏3舰</button>
+<button onclick="startGame()">▶ 开始</button>
+</div>
+<div class="info-bar">
+<span>回合 <b id="turn">0</b></span>
+<span>命中 <b id="hits">0</b></span>
+<span>得分 <b id="sc">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">点击敌方海域（右侧）开火</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-battleship-2';
+let W,H,cellSz,ver=1,gridSz=10;
+let playerGrid,enemyGrid,playerShips,enemyShips,turns,hits,score,gameOver,phase;
+const SHIP_SIZES_V1=[5,4,3,3,2],SHIP_SIZES_V2=[4,3,2];
+function setVer(v){ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));document.getElementById('bv'+v).classList.add('active');resetState()}
+function makeGrid(){return Array.from({length:gridSz},()=>Array(gridSz).fill(0))}
+// 0=empty,1=ship,2=hit,3=miss
+function placeShips(grid,sizes){
+  for(let sz of sizes){let placed=false;
+    while(!placed){let horiz=Math.random()>0.5,r=Math.floor(Math.random()*gridSz),cl=Math.floor(Math.random()*gridSz);
+      if(horiz&&cl+sz>gridSz)continue;if(!horiz&&r+sz>gridSz)continue;
+      let ok=true;for(let i=0;i<sz;i++){let cr=horiz?r:r+i,cc=horiz?cl+i:cl;if(grid[cr][cc]!==0){ok=false;break}}
+      if(ok){for(let i=0;i<sz;i++){let cr=horiz?r:r+i,cc=horiz?cl+i:cl;grid[cr][cc]=1}placed=true}
+    }}}
+function resetState(){
+  let sz=Math.min(window.innerWidth-12,520);gridSz=ver===1?10:8;
+  cellSz=Math.floor(sz/(gridSz*2+2));W=c.width=cellSz*(gridSz*2+2);H=c.height=cellSz*gridSz+cellSz;
+  playerGrid=makeGrid();enemyGrid=makeGrid();
+  placeShips(playerGrid,ver===1?SHIP_SIZES_V1:SHIP_SIZES_V2);
+  placeShips(enemyGrid,ver===1?SHIP_SIZES_V1:SHIP_SIZES_V2);
+  turns=0;hits=0;score=0;gameOver=false;phase='play';
+  document.getElementById('turn').textContent='0';document.getElementById('hits').textContent='0';document.getElementById('sc').textContent='0';updateBest();draw()}
+function startGame(){resetState()}
+function checkAllSunk(grid){for(let r=0;r<gridSz;r++)for(let cl=0;cl<gridSz;cl++)if(grid[r][cl]===1)return false;return true}
+function enemyTurn(){
+  let r,cl;do{r=Math.floor(Math.random()*gridSz);cl=Math.floor(Math.random()*gridSz)}while(playerGrid[r][cl]===2||playerGrid[r][cl]===3);
+  playerGrid[r][cl]=playerGrid[r][cl]===1?2:3;
+  if(checkAllSunk(playerGrid)){gameOver=true;document.getElementById('msg').textContent='💀 你的舰队全灭了！'}}
+function playerFire(r,cl){
+  if(gameOver||enemyGrid[r][cl]===2||enemyGrid[r][cl]===3)return;
+  enemyGrid[r][cl]=enemyGrid[r][cl]===1?2:3;turns++;
+  if(enemyGrid[r][cl]===2){hits++;score+=10;document.getElementById('msg').textContent='💥 命中！'}
+  else{score=Math.max(0,score-1);document.getElementById('msg').textContent='💨 未命中'}
+  document.getElementById('turn').textContent=turns;document.getElementById('hits').textContent=hits;document.getElementById('sc').textContent=score;
+  if(checkAllSunk(enemyGrid)){gameOver=true;score+=Math.max(0,200-turns*3);document.getElementById('sc').textContent=score;
+    let b=+localStorage.getItem(BK)||0;if(score>b){localStorage.setItem(BK,score);updateBest()}document.getElementById('msg').textContent='🎉 敌舰全灭！胜利！';return}
+  enemyTurn();draw()}
+function updateBest(){let b=+localStorage.getItem(BK)||0;document.getElementById('bst').textContent=b||'-'}
+function drawCell(x,y,val,isEnemy){
+  ctx.fillStyle=val===2?'#e94560':val===3?'#4fc3f733':val===1&&!isEnemy?'#1565c0':'#0a1628';
+  ctx.fillRect(x+1,y+1,cellSz-2,cellSz-2);ctx.strokeStyle='#4fc3f722';ctx.strokeRect(x+1,y+1,cellSz-2,cellSz-2);
+  if(val===2){ctx.fillStyle='#fff';ctx.font=(cellSz*0.5)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('💥',x+cellSz/2,y+cellSz/2)}
+  else if(val===3){ctx.fillStyle='#4fc3f744';ctx.beginPath();ctx.arc(x+cellSz/2,y+cellSz/2,3,0,Math.PI*2);ctx.fill()}}
+function draw(){
+  ctx.fillStyle='#071020';ctx.fillRect(0,0,W,H);
+  // labels
+  ctx.fillStyle='#4fc3f788';ctx.font=(cellSz*0.4)+'px sans-serif';ctx.textAlign='center';
+  ctx.fillText('我方海域',cellSz*gridSz/2+cellSz/2,cellSz*0.6);
+  ctx.fillText('敌方海域',cellSz*(gridSz+1)+cellSz*gridSz/2+cellSz/2,cellSz*0.6);
+  // grids
+  for(let r=0;r<gridSz;r++)for(let cl=0;cl<gridSz;cl++){
+    drawCell(cellSz/2+cl*cellSz,cellSz+r*cellSz,playerGrid[r][cl],false);
+    drawCell(cellSz*(gridSz+1)+cl*cellSz,cellSz+r*cellSz,enemyGrid[r][cl],true)}}
+c.addEventListener('click',e=>{if(gameOver)return;let rect=c.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  let offsetX=cellSz*(gridSz+1),cl=Math.floor((mx-offsetX)/cellSz),r=Math.floor((my-cellSz)/cellSz);
+  if(r>=0&&r<gridSz&&cl>=0&&cl<gridSz)playerFire(r,cl)});
+window.addEventListener('resize',resetState);resetState();
+</script>
+</body>
+</html>

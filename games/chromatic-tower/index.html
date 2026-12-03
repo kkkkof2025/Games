@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🗼 色彩之塔</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#ff6b6b;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.2rem;margin:8px 0 2px;text-shadow:0 0 10px #ff6b6b88}
+.sub{font-size:.7rem;color:#ff6b6b66;margin-bottom:4px}
+.btn-row{display:flex;gap:5px;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+button{background:#0a0a1a;border:1px solid #ff6b6b44;color:#ff6b6b;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:.75rem;transition:all .2s;font-family:inherit}
+button:hover{background:#ff6b6b22}
+button.active{background:#ff6b6b33;border-color:#ff6b6b}
+.info-bar{display:flex;gap:10px;font-size:.72rem;color:#ff6b6b88;margin-bottom:4px}
+.info-bar b{color:#ff6b6b}
+canvas{border:2px solid #ff6b6b33;border-radius:6px;touch-action:none;max-width:98vw}
+.msg{height:20px;font-size:.7rem;color:#ff6b6b;margin-top:3px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🗼 色彩之塔</h1>
+<div class="sub">堆叠彩色方块，相同颜色相邻融合升级！</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 堆叠匹配</button>
+<button id="bv2" onclick="setVer(2)">V2 融合消除</button>
+<button onclick="startGame()">▶ 开始</button>
+</div>
+<div class="info-bar">
+<span>层数 <b id="height">0</b></span>
+<span>得分 <b id="sc">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">点击放下方块，相同颜色融合！</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-chromatic-tower';
+const COLORS=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e67e22','#e84393'];
+let W,H,ver=1,tower=[],blockW,blockH,score,gameOver,curBlock,blockSpeed,animId;
+function setVer(v){ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));document.getElementById('bv'+v).classList.add('active');resetState()}
+function resetState(){
+  if(animId)cancelAnimationFrame(animId);animId=null;
+  let sz=Math.min(window.innerWidth-16,400);W=c.width=sz;H=c.height=sz*1.5;
+  blockW=Math.floor(W/8);blockH=20;tower=[];score=0;gameOver=false;blockSpeed=2;
+  spawnBlock();document.getElementById('height').textContent='0';document.getElementById('sc').textContent='0';updateBest();draw()}
+function spawnBlock(){
+  let colorIdx=Math.floor(Math.random()*COLORS.length);
+  curBlock={x:0,y:0,color:COLORS[colorIdx],cidx:colorIdx,w:blockW*2,h:blockH,dx:blockSpeed,placed:false};
+  if(ver===2){curBlock.w=blockW;curBlock.color=COLORS[(colorIdx+1)%COLORS.length];curBlock.cidx2=(colorIdx+1)%COLORS.length}
+  animId=requestAnimationFrame(moveBlock)}
+function moveBlock(){
+  if(gameOver||curBlock.placed)return;
+  curBlock.x+=curBlock.dx;
+  if(curBlock.x+curBlock.w>W||curBlock.x<0)curBlock.dx=-curBlock.dx;
+  draw();animId=requestAnimationFrame(moveBlock)}
+function placeBlock(){
+  if(gameOver||!curBlock||curBlock.placed)return;
+  curBlock.placed=true;
+  let layerY=H-(tower.length+1)*blockH;
+  if(layerY<0){gameOver=true;document.getElementById('msg').textContent='💔 塔倒了！最终得分:'+score;
+    let b=+localStorage.getItem(BK)||0;if(score>b){localStorage.setItem(BK,score);updateBest()}return}
+  curBlock.y=layerY;tower.push({x:curBlock.x,y:layerY,w:curBlock.w,h:blockH,color:curBlock.color,cidx:curBlock.cidx});
+  score+=10;document.getElementById('height').textContent=tower.length;document.getElementById('sc').textContent=score;
+  // check matches in top layer
+  if(ver===1)checkMatches();
+  else checkFusion();
+  blockSpeed+=0.1;
+  setTimeout(spawnBlock,200)}
+function checkMatches(){
+  if(tower.length<2)return;let top=tower[tower.length-1],prev=tower[tower.length-2];
+  if(top.cidx===prev.cidx){score+=20;tower.pop();prev.w=Math.min(prev.w+blockW/2,W);prev.color='#ffd700';document.getElementById('sc').textContent=score;document.getElementById('msg').textContent='🌟 颜色匹配！+'+20}}
+function checkFusion(){
+  if(tower.length<3)return;let top=tower[tower.length-1];
+  let matchCount=0;for(let i=tower.length-1;i>=Math.max(0,tower.length-3);i--)if(tower[i].cidx===top.cidx)matchCount++;
+  if(matchCount>=3){for(let i=0;i<3;i++)tower.pop();score+=50;document.getElementById('sc').textContent=score;document.getElementById('msg').textContent='💥 融合消除！+'+50}}
+function draw(){
+  ctx.fillStyle='#0a0a1a';ctx.fillRect(0,0,W,H);
+  // draw ground line
+  ctx.strokeStyle='#ff6b6b44';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,H-2);ctx.lineTo(W,H-2);ctx.stroke();
+  // draw tower
+  tower.forEach(b=>{ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='#0002';ctx.lineWidth=1;ctx.strokeRect(b.x,b.y,b.w,b.h)});
+  // draw current block
+  if(curBlock&&!curBlock.placed){
+    ctx.fillStyle=curBlock.color;ctx.fillRect(curBlock.x,curBlock.y,curBlock.w,curBlock.h);
+    ctx.strokeStyle='#fff6';ctx.strokeRect(curBlock.x,curBlock.y,curBlock.w,curBlock.h);
+    // guide line
+    ctx.strokeStyle='#fff2';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(curBlock.x+curBlock.w/2,curBlock.y);ctx.lineTo(curBlock.x+curBlock.w/2,H);ctx.stroke();ctx.setLineDash([]);
+  }
+}
+function updateBest(){let b=+localStorage.getItem(BK)||0;document.getElementById('bst').textContent=b||'-'}
+function startGame(){resetState()}
+c.addEventListener('click',()=>placeBlock());
+c.addEventListener('touchstart',e=>{e.preventDefault();placeBlock()},{passive:false});
+window.addEventListener('resize',resetState);resetState();
+</script>
+</body>
+</html>

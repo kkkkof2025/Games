@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🌀 回声迷宫</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#050510;color:#00e5ff;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.2rem;margin:8px 0 2px;text-shadow:0 0 10px #00e5ff88}
+.sub{font-size:.7rem;color:#00e5ff66;margin-bottom:4px}
+.btn-row{display:flex;gap:5px;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+button{background:#050510;border:1px solid #00e5ff44;color:#00e5ff;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:.75rem;transition:all .2s;font-family:inherit}
+button:hover{background:#00e5ff22}
+button.active{background:#00e5ff33;border-color:#00e5ff}
+.info-bar{display:flex;gap:10px;font-size:.72rem;color:#00e5ff88;margin-bottom:4px}
+.info-bar b{color:#00e5ff}
+canvas{border:2px solid #00e5ff33;border-radius:6px;touch-action:none;max-width:98vw}
+.msg{height:20px;font-size:.7rem;color:#00e5ff;margin-top:3px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🌀 回声迷宫</h1>
+<div class="sub">发出声波探测路径，找到出口！</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 单频探测</button>
+<button id="bv2" onclick="setVer(2)">V2 多频探测</button>
+<button onclick="startGame()">▶ 开始</button>
+</div>
+<div class="info-bar">
+<span>关卡 <b id="lvl">1</b></span>
+<span>声波 <b id="waves">0</b></span>
+<span>得分 <b id="sc">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">点击发出声波，观察返回信号找到出口</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-echo-maze-2';
+let W,H,cellSz,ver=1,maze=[],rows,cols,player,goal,waves,score,waveRadius,gameOver,animId;
+function setVer(v){ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));document.getElementById('bv'+v).classList.add('active');resetState()}
+function resetState(){
+  if(animId)cancelAnimationFrame(animId);animId=null;
+  let sz=Math.min(window.innerWidth-16,450);cols=ver===1?12:16;rows=ver===1?12:16;
+  cellSz=Math.floor(sz/cols);W=c.width=cellSz*cols;H=c.height=cellSz*rows;
+  maze=Array.from({length:rows},()=>Array(cols).fill(1));waves=[];score=0;gameOver=false;waveRadius=0;
+  generateMaze();player={x:0,y:0};goal={x:cols-1,y:rows-1};
+  document.getElementById('lvl').textContent=player.x+player.y+1;
+  document.getElementById('waves').textContent='0';document.getElementById('sc').textContent='0';updateBest();draw()}
+function generateMaze(){
+  // simple maze generation (DFS-based)
+  for(let r=0;r<rows;r++)for(let cl=0;cl<cols;cl++)maze[r][cl]=1;
+  let stack=[[0,0]],visited=Array.from({length:rows},()=>Array(cols).fill(false));visited[0][0]=true;
+  while(stack.length>0){
+    let [r,cl]=stack[stack.length-1],neighbors=[];
+    [[r-1,cl],[r+1,cl],[r,cl-1],[r,cl+1]].forEach(([nr,nc])=>{if(nr>=0&&nr<rows&&nc>=0&&nc<cols&&!visited[nr][nc])neighbors.push([nr,nc])});
+    if(neighbors.length>0){let [nr,nc]=neighbors[Math.floor(Math.random()*neighbors.length)];
+      maze[Math.min(r,nr)][Math.min(cl,nc)]=0;visited[nr][nc]=true;stack.push([nr,nc])}
+    else stack.pop()
+  }
+  maze[rows-1][cols-1]=0;
+}
+function emitWave(){
+  if(gameOver)return;
+  let cx=player.x*cellSz+cellSz/2,cy=player.y*cellSz+cellSz/2;
+  waves.push({x:cx,y:cy,r:0,active:true});score+=5;document.getElementById('waves').textContent=waves.length;
+  document.getElementById('sc').textContent=score;animateWaves()}
+function animateWaves(){
+  if(gameOver)return;
+  let changed=false;
+  waves.forEach(w=>{
+    if(!w.active)return;
+    w.r+=8;
+    if(w.r>Math.max(W,H)*1.5){w.active=false;changed=true}
+    // detect collision with walls
+    let mazeCl=Math.floor(w.x/cellSz),mazeR=Math.floor(w.y/cellSz);
+    for(let r=0;r<rows;r++)for(let cl=0;cl<cols;cl++){
+      if(maze[r][cl]===1){let dx=mazeCl*cellSz+cellSz/2-w.x,dy=r*cellSz+cellSz/2-w.y,dist=Math.sqrt(dx*dx+dy*dy);
+        if(Math.abs(dist-w.r)<cellSz&&dist<w.r){w.active=false;changed=true}
+      }
+    }
+  });
+  waves=waves.filter(w=>w.active);
+  draw();
+  if(waves.length>0)requestAnimationFrame(animateWaves);
+  else if(player.x===goal.x&&player.y===goal.y){gameOver=true;let b=+localStorage.getItem(BK)||0;if(score>b){localStorage.setItem(BK,score);updateBest()}document.getElementById('msg').textContent='🎉 找到出口！'}
+}
+function movePlayer(dx,dy){
+  if(gameOver)return;
+  let nx=player.x+dx,ny=player.y+dy;
+  if(nx<0||nx>=cols||ny<0||ny>=rows||maze[ny][nx]===1)return;
+  player.x=nx;player.y=ny;score+=10;document.getElementById('lvl').textContent=nx+ny+1;
+  if(nx===goal.x&&ny===goal.y){gameOver=true;let b=+localStorage.getItem(BK)||0;if(score>b){localStorage.setItem(BK,score);updateBest()}document.getElementById('msg').textContent='🎉 找到出口！'}
+  draw()
+}
+function draw(){
+  ctx.fillStyle='#050510';ctx.fillRect(0,0,W,H);
+  // draw maze walls and corridors
+  for(let r=0;r<rows;r++)for(let cl=0;cl<cols;cl++){
+    let x=cl*cellSz,y=r*cellSz;
+    if(maze[r][cl]===1){ctx.fillStyle='#1a1a2e';ctx.fillRect(x,y,cellSz,cellSz)}
+    else{ctx.fillStyle='#0a0a1a';ctx.fillRect(x,y,cellSz,cellSz)}
+    ctx.strokeStyle='#00e5ff22';ctx.strokeRect(x,y,cellSz,cellSz)
+  }
+  // draw goal
+  ctx.fillStyle='#ffd700';ctx.beginPath();ctx.arc(goal.x*cellSz+cellSz/2,goal.y*cellSz+cellSz/2,cellSz*0.35,0,Math.PI*2);ctx.fill();
+  // draw player
+  ctx.fillStyle='#00e5ff';ctx.beginPath();ctx.arc(player.x*cellSz+cellSz/2,player.y*cellSz+cellSz/2,cellSz*0.35,0,Math.PI*2);ctx.fill();
+  // draw wave pulses
+  waves.forEach(w=>{ctx.strokeStyle='#00e5ff66';ctx.lineWidth=3;ctx.beginPath();ctx.arc(w.x,w.y,w.r,0,Math.PI*2);ctx.stroke()})
+}
+function updateBest(){let b=+localStorage.getItem(BK)||0;document.getElementById('bst').textContent=b||'-'}
+function startGame(){resetState()}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')movePlayer(0,-1);else if(e.key==='ArrowDown'||e.key==='s')movePlayer(0,1);else if(e.key==='ArrowLeft'||e.key==='a')movePlayer(-1,0);else if(e.key==='ArrowRight'||e.key==='d')movePlayer(1,0);else if(e.key===' ')emitWave()});
+c.addEventListener('click',e=>{let rect=c.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  let cl=Math.floor(mx/cellSz),r=Math.floor(my/cellSz),dx=cl-player.x,dy=r-player.y;
+  if(Math.abs(dx)+Math.abs(dy)===1)movePlayer(dx,dy);else emitWave()});
+c.addEventListener('touchstart',e=>{e.preventDefault();emitWave()},{passive:false});
+window.addEventListener('resize',resetState);resetState();
+</script>
+</body>
+</html>

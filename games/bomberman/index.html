@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>炸弹人</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="startScreen">
+  <h1>💣 炸弹人 Bomberman</h1>
+  <p class="subtitle">放置炸弹，消灭敌人</p>
+  <div class="mode-select">
+    <h2>选择模式</h2>
+    <button class="mode-btn" onclick="startGame(1)">🎮 V1 经典模式</button>
+    <button class="mode-btn" onclick="startGame(2)">🔥 V2 道具模式</button>
+  </div>
+  <div class="controls">
+    <h3>操作说明</h3>
+    <p>方向键 移动 | 空格 放置炸弹 | P 暂停</p>
+  </div>
+  <div class="best-score" id="bestDisplay">最高分: 0</div>
+</div>
+
+<div id="gameScreen" style="display:none;">
+  <div id="hud">
+    <span>分数: <b id="scoreDisplay">0</b></span>
+    <span>模式: <b id="modeDisplay">经典</b></span>
+    <span>波次: <b id="levelDisplay">1</b></span>
+    <span>最高分: <b id="topDisplay">0</b></span>
+  </div>
+  <canvas id="gameCanvas" width="480" height="640"></canvas>
+  <div id="overlay" style="display:none;"></div>
+  <div id="controlsHint">← → ↑ ↓ 移动 | 空格 放炸弹 | ESC 暂停</div>
+</div>
+
+<div id="endScreen" style="display:none;">
+  <h1 id="endTitle">游戏结束</h1>
+  <p>最终得分: <b id="finalScore">0</b></p>
+  <p>最高分: <b id="finalBest">0</b></p>
+  <button onclick="backToMenu()">返回主菜单</button>
+</div>
+
+<script src="js/game.js"></script>
+</body>
+</html>

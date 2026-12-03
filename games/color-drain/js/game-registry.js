@@ -1,0 +1,1 @@
+(function(g){class R{constructor(){this._g=new Map()}register(d){if(!d||!d.id||!d.name||typeof d.create!=='function')throw new Error('Invalid');if(this._g.has(d.id))throw new Error('ID exists');this._g.set(d.id,d);return this}list(){return[...this._g.values()]}get(i){return this._g.get(i)}}g.DrainArcade=g.DrainArcade||{};g.DrainArcade.GameRegistry=R})(window);

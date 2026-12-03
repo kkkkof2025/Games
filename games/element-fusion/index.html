@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>元素融合系列</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #1a1a0a 0%, #2a2a1a 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; color: #fff; }
+    .header { padding: 15px; text-align: center; width: 100%; background: rgba(0,0,0,0.5); }
+    .header h1 { font-size: 24px; margin-bottom: 5px; }
+    .game-info { display: flex; gap: 25px; padding: 10px; font-size: 16px; }
+    .version-tabs { display: flex; gap: 10px; margin: 10px 0; }
+    .version-tab { padding: 8px 20px; background: rgba(255,255,255,0.1); border: none; border-radius: 20px; color: #fff; cursor: pointer; }
+    .version-tab.active { background: linear-gradient(135deg, #ff6644, #ffaa44); color: #000; }
+    .game-container { margin: 10px; display: flex; gap: 20px; }
+    canvas { border-radius: 10px; box-shadow: 0 0 30px rgba(255,170,68,0.3); }
+    .element-panel { display: flex; flex-wrap: wrap; gap: 10px; width: 120px; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 10px; }
+    .element { width: 50px; height: 50px; display: flex; justify-content: center; align-items: center; font-size: 28px; border-radius: 10px; cursor: pointer; transition: transform 0.2s; }
+    .element:hover { transform: scale(1.1); }
+    .element.selected { box-shadow: 0 0 10px #fff; }
+    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 36px; margin-bottom: 20px; }
+    .overlay p { font-size: 18px; margin: 10px; text-align: center; }
+    .btn { padding: 15px 50px; font-size: 20px; background: linear-gradient(135deg, #ff6644, #ffaa44); border: none; border-radius: 25px; color: #000; cursor: pointer; margin: 15px; font-weight: bold; }
+    .btn:hover { transform: scale(1.05); }
+    .instructions { background: rgba(0,0,0,0.4); padding: 10px 20px; border-radius: 10px; margin-top: 10px; font-size: 13px; color: #aaa; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>⚗️ 元素融合系列</h1>
+    <div class="game-info">
+      <span>发现: <span id="discovered">4</span>/50</span>
+      <span>最高: <span id="best">4</span></span>
+    </div>
+    <div class="version-tabs">
+      <button class="version-tab active" data-v="1">V1 自由融合</button>
+      <button class="version-tab" data-v="2">V2 挑战模式</button>
+    </div>
+  </div>
+  <div class="game-container">
+    <canvas id="gameCanvas" width="450" height="400"></canvas>
+    <div class="element-panel" id="panel"></div>
+  </div>
+  <div class="overlay" id="overlay">
+    <h2>⚗️ 元素融合</h2>
+    <p>拖拽元素融合创造新元素！<br>火+水=蒸汽，土+火=岩浆...</p>
+    <button class="btn" id="startBtn">开始实验</button>
+  </div>
+  <div class="instructions">🎯 拖拽元素到画布 | 两个元素碰撞融合 | 发现更多元素！</div>
+  <script>
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
+let version=1,gameRunning=false,bestDiscovered=parseInt(localStorage.getItem('best-element-fusion')||'4');
+document.getElementById('best').textContent=bestDiscovered;
+const BASE_ELEMENTS={火:{emoji:'🔥',color:'#ff4444'},水:{emoji:'💧',color:'#4488ff'},土:{emoji:'🌍',color:'#886644'},风:{emoji:'💨',color:'#aaddff'}};
+const RECIPES={'火+水':'蒸汽','水+火':'蒸汽','火+土':'岩浆','土+火':'岩浆','火+风':'火焰','风+火':'火焰','水+土':'泥','土+水':'泥','水+风':'冰','风+水':'冰','土+风':'沙','风+土':'沙','蒸汽+火':'云','蒸汽+土':'生命','岩浆+水':'石头','泥+火':'陶器','冰+火':'水','沙+火':'玻璃','沙+水':'沼泽','生命+水':'鱼','生命+火':'凤凰','玻璃+火':'镜子','云+风':'雷','雷+水':'电','电+金属':'灯','石头+风':'金属','金属+火':'钢','钢+水':'船','凤凰+风':'火鸟','鱼+土':'爬行动物','爬行动物+火':'龙'};
+const NEW_ELEMENTS={蒸汽:{emoji:'♨️',color:'#dddddd'},岩浆:{emoji:'🌋',color:'#ff6600'},火焰:{emoji:'🔥',color:'#ffaa00'},泥:{emoji:'🟤',color:'#886644'},冰:{emoji:'❄️',color:'#aaddff'},沙:{emoji:'🏜️',color:'#ddcc88'},云:{emoji:'☁️',color:'#ffffff'},生命:{emoji:'🌱',color:'#44ff44'},石头:{emoji:'🪨',color:'#888888'},陶器:{emoji:'🏺',color:'#cc8844'},玻璃:{emoji:'🪟',color:'#88ddff'},沼泽:{emoji:'🌿',color:'#446644'},鱼:{emoji:'🐟',color:'#4488ff'},凤凰:{emoji:'🦅',color:'#ff6644'},镜子:{emoji:'🪞',color:'#ddddff'},雷:{emoji:'⚡',color:'#ffff00'},电:{emoji:'🔌',color:'#444444'},灯:{emoji:'💡',color:'#ffff88'},金属:{emoji:'⚙️',color:'#aaaaaa'},钢:{emoji:'🗡️',color:'#8888aa'},船:{emoji:'⛵',color:'#886644'},火鸟:{emoji:'🐦',color:'#ff8844'},爬行动物:{emoji:'🦎',color:'#44aa44'},龙:{emoji:'🐉',color:'#ff4444'}};
+let discovered=new Set(['火','水','土','风']);
+let elements=[],dragging=null,dragOffsetX=0,dragOffsetY=0;
+function updatePanel(){const panel=document.getElementById('panel');panel.innerHTML='';discovered.forEach(name=>{const el=BASE_ELEMENTS[name]||NEW_ELEMENTS[name];if(!el)return;const div=document.createElement('div');div.className='element';div.style.background=el.color;div.textContent=el.emoji;div.draggable=true;div.dataset.name=name;div.addEventListener('mousedown',startDrag);panel.appendChild(div);});document.getElementById('discovered').textContent=discovered.size;if(discovered.size>bestDiscovered){bestDiscovered=discovered.size;localStorage.setItem('best-element-fusion',bestDiscovered);document.getElementById('best').textContent=bestDiscovered;}}
+function startDrag(e){const name=e.target.dataset.name;if(!name)return;const el=BASE_ELEMENTS[name]||NEW_ELEMENTS[name];dragging={name,x:e.clientX-25,y:e.clientY-25,vx:0,vy:0};dragOffsetX=25;dragOffsetY=25;}
+function drawElements(){ctx.fillStyle='#1a1a0a';ctx.fillRect(0,0,canvas.width,canvas.height);elements.forEach(el=>{const data=BASE_ELEMENTS[el.name]||NEW_ELEMENTS[el.name];if(!data)return;ctx.fillStyle=data.color;ctx.beginPath();ctx.arc(el.x,el.y,30,0,Math.PI*2);ctx.fill();ctx.font='28px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(data.emoji,el.x,el.y);});if(dragging){const data=BASE_ELEMENTS[dragging.name]||NEW_ELEMENTS[dragging.name];ctx.fillStyle=data.color;ctx.beginPath();ctx.arc(dragging.x,dragging.y,30,0,Math.PI*2);ctx.fill();ctx.font='28px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(data.emoji,dragging.x,dragging.y);}}
+function checkCollisions(){for(let i=0;i<elements.length;i++){for(let j=i+1;j<elements.length;j++){const a=elements[i],b=elements[j];const d=Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2);if(d<60){const key=a.name+'+'+b.name;if(RECIPES[key]){const result=RECIPES[key];if(!discovered.has(result)){discovered.add(result);updatePanel();}elements.splice(j,1);elements.splice(i,1);elements.push({name:result,x:(a.x+b.x)/2,y:(a.y+b.y)/2,vx:0,vy:0});return;}else{const angle=Math.atan2(b.y-a.y,b.x-a.x);a.vx+=Math.cos(angle)*2;a.vy+=Math.sin(angle)*2;b.vx-=Math.cos(angle)*2;b.vy-=Math.sin(angle)*2;}}}}}
+function updateElements(){elements.forEach(el=>{el.x+=el.vx;el.y+=el.vy;el.vx*=0.9;el.vy*=0.9;if(el.x<30)el.x=30;if(el.x>canvas.width-30)el.x=canvas.width-30;if(el.y<30)el.y=30;if(el.y>canvas.height-30)el.y=canvas.height-30;});}
+function resetGame(){discovered=new Set(['火','水','土','风']);elements=[];updatePanel();}
+function gameLoop(){drawElements();if(gameRunning){checkCollisions();updateElements();}requestAnimationFrame(gameLoop);}
+document.addEventListener('mousemove',(e)=>{if(dragging){dragging.x=e.clientX-rect.left;dragging.y=e.clientY-rect.top;}});
+const rect=canvas.getBoundingClientRect();
+document.addEventListener('mousemove',(e)=>{if(dragging){dragging.x=e.clientX-canvas.getBoundingClientRect().left;dragging.y=e.clientY-canvas.getBoundingClientRect().top;}});
+document.addEventListener('mouseup',(e)=>{if(dragging){const rect=canvas.getBoundingClientRect();const x=e.clientX-rect.left,y=e.clientY-rect.top;if(x>0&&x<canvas.width&&y>0&&y<canvas.height){elements.push({name:dragging.name,x,y,vx:0,vy:0});}dragging=null;}});
+document.querySelectorAll('.version-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.version-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');version=parseInt(t.dataset.v);resetGame();});});
+document.getElementById('startBtn').addEventListener('click',()=>{gameRunning=true;resetGame();document.getElementById('overlay').classList.add('hidden');});
+updatePanel();gameLoop();
+  </script>
+</body>
+</html>

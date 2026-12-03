@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>电子矩阵</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;color:#39ff14;font-family:'Courier New',monospace;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.2rem;margin:8px 0 4px;text-shadow:0 0 15px #39ff1488;letter-spacing:2px}
+.sub{font-size:.72rem;color:#39ff1477;margin-bottom:6px;letter-spacing:1px}
+.btn-row{display:flex;gap:6px;margin-bottom:6px}
+button{background:#0a0a0a;border:1px solid #39ff1444;color:#39ff14;padding:5px 12px;border-radius:3px;cursor:pointer;font-size:.75rem;transition:all .2s;font-family:inherit;letter-spacing:1px}
+button:hover{background:#39ff1422}
+button.active{background:#39ff1433;border-color:#39ff14}
+.info-bar{display:flex;gap:14px;font-size:.75rem;color:#39ff1466;margin-bottom:6px;font-family:'Courier New',monospace}
+.info-bar b{color:#39ff14}
+canvas{border:2px solid #39ff1433;border-radius:4px;max-width:100%;touch-action:none;image-rendering:pixelated}
+.msg{height:20px;font-size:.72rem;color:#39ff14;margin-top:4px;text-align:center;font-family:'Courier New',monospace}
+</style>
+</head>
+<body>
+<h1>⬡ 电子矩阵</h1>
+<div class="sub">捕捉游离电子，构建能量网络</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
+<button id="bv2" onclick="setVer(2)">V2 连锁</button>
+<button onclick="startGame()">▶ 开始</button>
+</div>
+<div class="info-bar">
+<span>能量 <b id="sc">0</b></span>
+<span>电子 <b id="cnt">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">移动鼠标引导能量场，捕获电子</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-electron-matrix';
+let W,H,ver=1,electrons=[],score=0,running=false,mx=0,my=0,catcher;
+let animId=null,spawnTimer=0,chainMode=false,chainLen=0;
+
+function setVer(v){
+  ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bv'+v).classList.add('active');resetState();
+}
+function resetState(){
+  let s=Math.min(window.innerWidth-20,420);W=c.width=s;H=c.height=s;
+  electrons=[];score=0;spawnTimer=0;chainMode=false;chainLen=0;
+  catcher={x:W/2,y:H/2,r:20};
+  document.getElementById('sc').textContent='0';
+  document.getElementById('cnt').textContent='0';
+  draw();
+}
+function startGame(){
+  resetState();running=true;
+  document.getElementById('msg').textContent='';
+  animate();
+}
+function spawnElectron(){
+  let side=Math.floor(Math.random()*4),x,y,vx,vy;
+  let spd=1+Math.random()*2;
+  if(side===0){x=0;y=Math.random()*H;vx=spd;vy=(Math.random()-0.5)*2;}
+  else if(side===1){x=W;y=Math.random()*H;vx=-spd;vy=(Math.random()-0.5)*2;}
+  else if(side===2){x=Math.random()*W;y=0;vx=(Math.random()-0.5)*2;vy=spd;}
+  else{x=Math.random()*W;y=H;vx=(Math.random()-0.5)*2;vy=-spd;}
+  electrons.push({x,y,vx,vy,r:6,alive:true,chained:false});
+}
+function animate(){
+  if(!running)return;
+  spawnTimer++;
+  let spawnRate=ver===1?40:25;
+  if(spawnTimer>=spawnRate){spawnTimer=0;spawnElectron();if(ver===2&&Math.random()<0.3)spawnElectron();}
+  // update electrons
+  for(let e of electrons){
+    e.x+=e.vx;e.y+=e.vy;
+    // attract to catcher
+    let dx=catcher.x-e.x,dy=catcher.y-e.y,dist=Math.hypot(dx,dy);
+    if(dist<150){
+      let f=0.02;e.vx+=dx/dist*f;e.vy+=dy/dist*f;
+    }
+    e.vx*=0.995;e.vy*=0.995;
+  }
+  // catcher follows mouse
+  catcher.x+=(mx-catcher.x)*0.15;catcher.y+=(my-catcher.y)*0.15;
+  // catch check
+  let caught=false;
+  for(let e of electrons){
+    if(!e.alive)continue;
+    let dist=Math.hypot(e.x-catcher.x,e.y-catcher.y);
+    if(dist<catcher.r+e.r){
+      e.alive=false;caught=true;
+      if(ver===2){
+        chainLen++;
+        score+=10*chainLen;
+      }else{score+=10;chainLen=0;}
+      document.getElementById('sc').textContent=score;
+      document.getElementById('cnt').textContent=electrons.filter(e=>!e.alive).length;
+    }
+  }
+  if(caught&&ver===2&&chainLen<5)spawnElectron(); // bonus electron on catch
+  // remove dead
+  electrons=electrons.filter(e=>e.alive||e.r>0);
+  // check game over (too many alive)
+  let alive=electrons.filter(e=>e.alive).length;
+  if(alive>80){
+    gameOver();return;
+  }
+  draw();
+  animId=requestAnimationFrame(animate);
+}
+function gameOver(){
+  running=false;
+  let prev=parseInt(localStorage.getItem(BK)||'0');
+  if(score>prev){localStorage.setItem(BK,score);}
+  document.getElementById('bst').textContent=Math.max(score,prev);
+  document.getElementById('msg').textContent='系统崩溃！能量 '+score+' (点击重开)';
+}
+function draw(){
+  ctx.fillStyle='#0a0a0a';ctx.fillRect(0,0,W,H);
+  // grid
+  ctx.strokeStyle='#39ff1408';ctx.lineWidth=0.5;
+  for(let i=0;i<W;i+=20){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();}
+  for(let i=0;i<H;i+=20){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}
+  // electrons
+  for(let e of electrons){
+    if(!e.alive)continue;
+    ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);
+    ctx.fillStyle='#39ff14';ctx.shadowColor='#39ff14';ctx.shadowBlur=8;ctx.fill();ctx.shadowBlur=0;
+    // glow
+    ctx.beginPath();ctx.arc(e.x,e.y,e.r*2,0,Math.PI*2);
+    ctx.fillStyle='#39ff1408';ctx.fill();
+  }
+  // catcher
+  ctx.beginPath();ctx.arc(catcher.x,catcher.y,catcher.r,0,Math.PI*2);
+  ctx.strokeStyle='#39ff14';ctx.lineWidth=2;ctx.shadowColor='#39ff14';ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;
+  // field ring
+  ctx.beginPath();ctx.arc(catcher.x,catcher.y,catcher.r+30,0,Math.PI*2);
+  ctx.strokeStyle='#39ff1408';ctx.lineWidth=1;ctx.stroke();
+  // chain indicator (V2)
+  if(ver===2&&chainLen>1){
+    ctx.fillStyle='#39ff14';ctx.font='bold 14px Courier New';ctx.textAlign='right';ctx.textBaseline='top';
+    ctx.fillText('CHAIN x'+chainLen,W-8,8);
+  }
+}
+c.addEventListener('mousemove',e=>{let r=c.getBoundingClientRect();mx=(e.clientX-r.left)*(W/r.width);my=(e.clientY-r.top)*(H/r.height);});
+c.addEventListener('touchmove',e=>{e.preventDefault();let r=c.getBoundingClientRect();mx=(e.touches[0].clientX-r.left)*(W/r.width);my=(e.touches[0].clientY-r.top)*(H/r.height);},{passive:false});
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';
+resetState();
+</script>
+</body>
+</html>

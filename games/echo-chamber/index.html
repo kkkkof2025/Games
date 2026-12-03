@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>回声室 - Echo Chamber</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="startScreen">
+  <h1>🔊 回声室 Echo Chamber</h1>
+  <p class="subtitle">利用回声躲避追踪者的策略游戏</p>
+  <div class="mode-select">
+    <h2>选择模式</h2>
+    <button class="mode-btn" onclick="startGame(1)">🌊 V1 稳定模式</button>
+    <button class="mode-btn" onclick="startGame(2)">🌀 V2 混沌模式</button>
+  </div>
+  <div class="controls">
+    <h3>操作说明</h3>
+    <p>鼠标移动 玩家 | 点击 发出回声脉冲 | R 重新开始</p>
+  </div>
+  <div class="best-score" id="bestDisplay">最高分: 0</div>
+</div>
+
+<div id="gameScreen" style="display:none;">
+  <div id="hud">
+    <span>分数: <b id="scoreDisplay">0</b></span>
+    <span>模式: <b id="modeDisplay">稳定</b></span>
+    <span>波次: <b id="levelDisplay">1</b></span>
+    <span>最高分: <b id="topDisplay">0</b></span>
+  </div>
+  <canvas id="gameCanvas" width="480" height="640"></canvas>
+  <div id="overlay" style="display:none;"></div>
+  <div id="controlsHint">鼠标移动 | 左键 点击脉冲 | R 重开</div>
+</div>
+
+<div id="endScreen" style="display:none;">
+  <h1 id="endTitle">游戏结束</h1>
+  <p>最终得分: <b id="finalScore">0</b></p>
+  <p>最高分: <b id="finalBest">0</b></p>
+  <button onclick="backToMenu()">返回主菜单</button>
+</div>
+
+<script src="js/game.js"></script>
+</body>
+</html>

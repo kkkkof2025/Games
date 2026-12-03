@@ -1,0 +1,32 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>逃脱打砖块</title>
+  <style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#0a0a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;overflow:hidden}
+canvas{display:block;cursor:pointer}
+#info{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;font-size:14px;z-index:10}
+#info span{background:rgba(0,0,0,.4);padding:4px 12px;border-radius:20px}
+button{position:fixed;top:60px;padding:6px 16px;border:none;border-radius:20px;background:#ff6b6b;color:#0a0a1a;font-size:13px;cursor:pointer;font-weight:bold}
+button:hover{opacity:.8}
+#mode-btn{left:50%;transform:translateX(-50%) translateX(-60px)}
+#reset-btn{left:50%;transform:translateX(-50%) translateX(60px)}
+#level-btn{left:50%;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div id="info">
+  <span id="score">分数: 0</span>
+  <span id="level">关卡: 1</span>
+  <span id="best">最高: 0</span>
+</div>
+<canvas id="c"></canvas>
+<button id="mode-btn">模式: 经典</button>
+<button id="reset-btn">重置</button>
+<button id="level-btn">关卡+</button>
+<script src="js/game.js"></script>
+</body>
+</html>

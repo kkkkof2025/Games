@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>泡泡龙系列</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #1a1a3a 0%, #2a2a5a 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; color: #fff; }
+    .header { padding: 15px; text-align: center; width: 100%; background: rgba(0,0,0,0.3); }
+    .header h1 { font-size: 24px; margin-bottom: 5px; }
+    .game-info { display: flex; gap: 25px; padding: 10px; font-size: 16px; }
+    .version-tabs { display: flex; gap: 10px; margin: 10px 0; }
+    .version-tab { padding: 8px 20px; background: rgba(255,255,255,0.1); border: none; border-radius: 20px; color: #fff; cursor: pointer; }
+    .version-tab.active { background: #ff66aa; color: #000; }
+    .game-container { margin: 10px; }
+    canvas { border-radius: 10px; box-shadow: 0 0 30px rgba(255,102,170,0.3); cursor: crosshair; }
+    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 36px; margin-bottom: 20px; }
+    .overlay p { font-size: 18px; margin: 10px; }
+    .btn { padding: 15px 50px; font-size: 20px; background: linear-gradient(135deg, #ff66aa, #ff4488); border: none; border-radius: 25px; color: #fff; cursor: pointer; margin: 15px; }
+    .btn:hover { transform: scale(1.05); }
+    .instructions { background: rgba(0,0,0,0.4); padding: 10px 20px; border-radius: 10px; margin-top: 10px; font-size: 13px; color: #aaa; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🫧 泡泡龙系列</h1>
+    <div class="game-info">
+      <span>分数: <span id="score">0</span></span>
+      <span>关卡: <span id="level">1</span></span>
+      <span>最高分: <span id="best">0</span></span>
+    </div>
+    <div class="version-tabs">
+      <button class="version-tab active" data-v="1">V1 经典模式</button>
+      <button class="version-tab" data-v="2">V2 时间挑战</button>
+    </div>
+  </div>
+  <div class="game-container">
+    <canvas id="gameCanvas" width="400" height="500"></canvas>
+  </div>
+  <div class="overlay" id="overlay">
+    <h2>🫧 泡泡龙</h2>
+    <p>发射泡泡，三个以上相同颜色消除！</p>
+    <button class="btn" id="startBtn">开始游戏</button>
+  </div>
+  <div class="instructions">🎯 鼠标瞄准点击发射 | 三个以上相同消除 | R重开</div>
+  <script>
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
+let version=1,gameRunning=false,score=0,level=1,bestScore=parseInt(localStorage.getItem('best-bubble-shooter')||'0');
+document.getElementById('best').textContent=bestScore;
+const BUBBLE_RADIUS=18,COLS=10,ROWS=12;
+const COLORS=['#ff4466','#44ff66','#4466ff','#ffaa44','#aa44ff','#44ffff'];
+let bubbles=[],shooterBubble=null,nextBubble=null,shooterX=200,shooterY=470,aimAngle=-Math.PI/2;
+function initBubbles(){bubbles=[];for(let r=0;r<5;r++){const offset=r%2===0?0:BUBBLE_RADIUS;for(let c=0;c<COLS;c++){const x=c*BUBBLE_RADIUS*2+BUBBLE_RADIUS+offset;const y=r*BUBBLE_RADIUS*1.7+BUBBLE_RADIUS+10;if(Math.random()>0.2)bubbles.push({x,y,color:COLORS[Math.floor(Math.random()*COLORS.length)],row:r,col:c});}}}
+function createBubble(){return{color:COLORS[Math.floor(Math.random()*COLORS.length)],radius:BUBBLE_RADIUS};}
+function drawBubbles(){bubbles.forEach(b=>{ctx.beginPath();ctx.arc(b.x,b.y,BUBBLE_RADIUS-1,0,Math.PI*2);const grad=ctx.createRadialGradient(b.x-5,b.y-5,0,b.x,b.y,BUBBLE_RADIUS);grad.addColorStop(0,'#fff');grad.addColorStop(0.3,b.color);grad.addColorStop(1,b.color);ctx.fillStyle=grad;ctx.fill();});}
+function drawShooter(){ctx.beginPath();ctx.moveTo(shooterX,shooterY+20);ctx.lineTo(shooterX-15,shooterY+40);ctx.lineTo(shooterX+15,shooterY+40);ctx.closePath();ctx.fillStyle='#666';ctx.fill();if(shooterBubble){const bx=shooterX+Math.cos(aimAngle)*35;const by=shooterY+Math.sin(aimAngle)*35;ctx.beginPath();ctx.arc(bx,by,BUBBLE_RADIUS-1,0,Math.PI*2);const grad=ctx.createRadialGradient(bx-5,by-5,0,bx,by,BUBBLE_RADIUS);grad.addColorStop(0,'#fff');grad.addColorStop(0.3,shooterBubble.color);grad.addColorStop(1,shooterBubble.color);ctx.fillStyle=grad;ctx.fill();}ctx.strokeStyle='#ff66aa';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(shooterX,shooterY);ctx.lineTo(shooterX+Math.cos(aimAngle)*100,shooterY+Math.sin(aimAngle)*100);ctx.stroke();if(nextBubble){ctx.beginPath();ctx.arc(370,460,BUBBLE_RADIUS-3,0,Math.PI*2);ctx.fillStyle=nextBubble.color;ctx.fill();}}
+function shoot(){if(!shooterBubble||!gameRunning)return;const speed=10;shooterBubble.x=shooterX;shooterBubble.y=shooterY;shooterBubble.vx=Math.cos(aimAngle)*speed;shooterBubble.vy=Math.sin(aimAngle)*speed;shooterBubble.moving=true;}
+function updateShooterBubble(){if(!shooterBubble||!shooterBubble.moving)return;shooterBubble.x+=shooterBubble.vx;shooterBubble.y+=shooterBubble.vy;if(shooterBubble.x<BUBBLE_RADIUS||shooterBubble.x>400-BUBBLE_RADIUS)shooterBubble.vx*=-1;if(shooterBubble.y<BUBBLE_RADIUS){snapBubble();return;}bubbles.forEach(b=>{const d=Math.sqrt((shooterBubble.x-b.x)**2+(shooterBubble.y-b.y)**2);if(d<BUBBLE_RADIUS*2-2){snapBubble();}});}
+function snapBubble(){shooterBubble.moving=false;const row=Math.round(shooterBubble.y/(BUBBLE_RADIUS*1.7));const offset=row%2===0?0:BUBBLE_RADIUS;const col=Math.round((shooterBubble.x-BUBBLE_RADIUS-offset)/(BUBBLE_RADIUS*2));const x=col*BUBBLE_RADIUS*2+BUBBLE_RADIUS+offset;const y=row*BUBBLE_RADIUS*1.7+BUBBLE_RADIUS+10;bubbles.push({x,y,color:shooterBubble.color,row,col});checkMatches();shooterBubble=nextBubble;nextBubble=createBubble();}
+function checkMatches(){const matches=findMatches();if(matches.length>=3){matches.forEach(m=>{const idx=bubbles.findIndex(b=>b.x===m.x&&b.y===m.y);if(idx!==-1)bubbles.splice(idx,1);});score+=matches.length*10;document.getElementById('score').textContent=score;removeFloating();}}
+function findMatches(){const matches=[];const first=bubbles[bubbles.length-1];if(!first)return matches;const queue=[first];const visited=new Set();while(queue.length>0){const current=queue.shift();const key=`${current.x},${current.y}`;if(visited.has(key))continue;visited.add(key);if(current.color!==first.color)continue;matches.push(current);bubbles.forEach(b=>{const d=Math.sqrt((b.x-current.x)**2+(b.y-current.y)**2);if(d<BUBBLE_RADIUS*2.5&&!visited.has(`${b.x},${b.y}`))queue.push(b);});}return matches;}
+function removeFloating(){const connected=new Set();const bottomBubbles=bubbles.filter(b=>b.y>BUBBLE_RADIUS*10);bottomBubbles.forEach(b=>{const queue=[b];while(queue.length>0){const current=queue.shift();const key=`${current.x},${current.y}`;if(connected.has(key))continue;connected.add(key);bubbles.forEach(bb=>{const d=Math.sqrt((bb.x-current.x)**2+(bb.y-current.y)**2);if(d<BUBBLE_RADIUS*2.5&&!connected.has(`${bb.x},${bb.y}`))queue.push(bb);});});bubbles=bubbles.filter(b=>connected.has(`${b.x},${b.y}`));}
+function checkGameOver(){if(bubbles.some(b=>b.y>420)){gameRunning=false;if(score>bestScore){bestScore=score;localStorage.setItem('best-bubble-shooter',bestScore);document.getElementById('best').textContent=bestScore;}document.getElementById('overlay').classList.remove('hidden');document.querySelector('.overlay h2').textContent='游戏结束';document.querySelector('.overlay p').textContent='得分: '+score;}}
+function resetGame(){score=0;level=1;document.getElementById('score').textContent=score;document.getElementById('level').textContent=level;initBubbles();shooterBubble=createBubble();nextBubble=createBubble();}
+function gameLoop(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#1a1a3a';ctx.fillRect(0,0,canvas.width,canvas.height);drawBubbles();drawShooter();if(gameRunning){updateShooterBubble();checkGameOver();}requestAnimationFrame(gameLoop);}
+canvas.addEventListener('mousemove',(e)=>{const rect=canvas.getBoundingClientRect();const dx=e.clientX-rect.left-shooterX;const dy=e.clientY-rect.top-shooterY;aimAngle=Math.atan2(dy,dx);if(aimAngle>-0.2)aimAngle=-0.2;if(aimAngle<-Math.PI+0.2)aimAngle=-Math.PI+0.2;});
+canvas.addEventListener('click',()=>{if(gameRunning)shoot();});
+document.addEventListener('keydown',(e)=>{if(e.code==='KeyR')resetGame();});
+document.querySelectorAll('.version-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.version-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');version=parseInt(t.dataset.v);resetGame();});});
+document.getElementById('startBtn').addEventListener('click',()=>{gameRunning=true;resetGame();document.getElementById('overlay').classList.add('hidden');});
+resetGame();gameLoop();
+  </script>
+</body>
+</html>
