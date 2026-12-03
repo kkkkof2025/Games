@@ -1,32 +1,21 @@
-<!DOCTYPE html>
-<html lang="zh">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>重力弹球</title>
-  <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',sans-serif;background:#1a0a2e;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;overflow:hidden}
-canvas{display:block;cursor:pointer}
-#info{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;font-size:14px;color:#ccc;z-index:10}
-#score{color:#ffd700}
-#level{color:#00e5ff}
-#best{color:#a5d6a7}
-button{position:fixed;top:60px;padding:6px 16px;border:none;border-radius:20px;background:#00e5ff;color:#1a0a2e;font-size:13px;cursor:pointer;font-weight:bold;transition:.2s}
-button:hover{opacity:.8}
-#mode-btn{left:50%;transform:translateX(-50%) translateX(-60px)}
-#reset-btn{left:50%;transform:translateX(-50%) translateX(60px)}
-</style>
-</head>
-<body>
-<div id="info">
-  <span id="score">分数: 0</span>
-  <span id="level">关卡: 1</span>
-  <span id="best">纪录: 0</span>
-</div>
-<canvas id="c"></canvas>
-<button id="mode-btn">V2 重力反转</button>
-<button id="reset-btn">重置</button>
-<script src="js/game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>重力弹球系列</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #f59e0b;background:transparent;color:#f59e0b;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>♟️ 重力弹球系列</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#f59e0b',ICON='♟️',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;frame();}
+var score=0,turn=0,res=4,left=15;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('回合 '+turn+'  资源 '+res+'  得分 '+score,12,28);ctx.fillStyle=COLOR;ctx.fillRect(30,74,300,220);ctx.fillStyle='#fff';ctx.font='42px sans-serif';ctx.textAlign='center';ctx.fillText('⚑ '+score,180,200);ctx.font='14px sans-serif';ctx.fillText('左半扩张 +8 / 右半防守 +2',180,250);}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;left--;turn++;if(x<180){if(res>0){res--;score+=8;}}else{if(res<8){res+=2;score+=3;}}frame();if(left===0){MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}});
+restart();
+</script></body></html>
