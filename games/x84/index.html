@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>沙漠解谜</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
+button{border:1px solid #06b6d4;background:transparent;color:#06b6d4;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>🔬 沙漠解谜</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400" tabindex="0"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+const COLOR='#06b6d4',ICON='🔬',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;loop();}
+let ps=[],tickN=0;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ps.forEach(p=>{ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s);});ctx.fillStyle='#e8eefc';ctx.font='15px sans-serif';ctx.fillText('粒子 '+ps.length+'   点击投放',12,24);}
+function loop(){tickN++;if(tickN%4===0&&ps.length<300)ps.push({x:20+Math.random()*320,y:10,s:3+Math.random()*5,c:['#f87171','#fbbf24','#34d399','#60a5fa',COLOR][Math.floor(Math.random()*5)],v:0.4+Math.random()*1.2});ps.forEach(p=>{p.y+=p.v;p.x+=Math.sin(p.y/30)*0.5;});ps=ps.filter(p=>p.y<H);frame();requestAnimationFrame(loop);}
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;for(let i=0;i<12;i++)ps.push({x:x+(Math.random()-.5)*30,y:20,s:4,c:COLOR,v:1+Math.random()});};
+
+restart();
+</script></body></html>
