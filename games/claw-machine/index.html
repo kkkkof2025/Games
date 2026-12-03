@@ -1,136 +1,24 @@
-<!DOCTYPE html>
-<html lang="zh">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>抓娃娃机</title>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
-        body{
-            font-family:'Segoe UI',sans-serif;
-            background:linear-gradient(135deg,#2e1a1a 0%,#4a2525 100%);
-            display:flex;
-            flex-direction:column;
-            align-items:center;
-            justify-content:center;
-            min-height:100vh;
-            color:#fff;
-            overflow:hidden;
-            padding:10px
-        }
-        canvas{
-            display:block;
-            border-radius:12px;
-            box-shadow:0 10px 50px rgba(0,0,0,0.7);
-            max-width:100%
-        }
-        #info{
-            position:fixed;
-            top:10px;
-            left:50%;
-            transform:translateX(-50%);
-            display:flex;
-            gap:15px;
-            font-size:14px;
-            color:#ccc;
-            z-index:10;
-            flex-wrap:wrap;
-            justify-content:center
-        }
-        #info span{
-            background:rgba(0,0,0,.6);
-            padding:6px 16px;
-            border-radius:20px;
-            backdrop-filter:blur(10px);
-            font-weight:bold;
-            white-space:nowrap
-        }
-        #mode-display{
-            background:rgba(76,175,80,.6)!important
-        }
-        button{
-            position:fixed;
-            top:60px;
-            padding:8px 20px;
-            border:none;
-            border-radius:20px;
-            background:#4fc3f7;
-            color:#1a1a2e;
-            font-size:13px;
-            cursor:pointer;
-            font-weight:bold;
-            transition:all 0.3s;
-            z-index:10
-        }
-        button:hover{
-            background:#29b6f6;
-            transform:scale(1.05)
-        }
-        #mode-btn{
-            left:50%;
-            transform:translateX(-50%) translateX(-70px)
-        }
-        #reset-btn{
-            left:50%;
-            transform:translateX(-50%) translateX(70px);
-            background:#ef5350;
-            color:#fff
-        }
-        #reset-btn:hover{
-            background:#f44336
-        }
-        #game-over{
-            position:fixed;
-            top:50%;
-            left:50%;
-            transform:translate(-50%,-50%);
-            background:rgba(0,0,0,.85);
-            padding:40px 60px;
-            border-radius:20px;
-            text-align:center;
-            display:none;
-            z-index:100;
-            backdrop-filter:blur(10px)
-        }
-        #game-over h2{
-            font-size:32px;
-            margin-bottom:20px;
-            color:#4fc3f7
-        }
-        #game-over p{
-            font-size:20px;
-            margin:10px 0;
-            color:#ccc
-        }
-        #game-over button{
-            position:relative;
-            top:0;
-            left:0;
-            transform:none;
-            margin:20px 10px 0;
-            display:inline-block
-        }
-    </style>
-</head>
-<body>
-    <div id="info">
-        <span id="score">得分: 0</span>
-        <span id="status">次数: 5</span>
-        <span id="best">最高: -</span>
-        <span id="mode-display">经典模式</span>
-    </div>
-    <canvas id="c"></canvas>
-    <button id="mode-btn">切换限时模式</button>
-    <button id="reset-btn">重置游戏</button>
-    
-    <div id="game-over">
-        <h2 id="game-over-title">游戏结束</h2>
-        <p id="game-over-score">最终得分: 0</p>
-        <p id="game-over-best">最高纪录: 0</p>
-        <button onclick="resetGame()">再来一局</button>
-        <button onclick="toggleMode()">切换模式</button>
-    </div>
-    
-    <script src="js/game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>抓娃娃机</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>🎯 抓娃娃机</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#8b5cf6',ICON='🎯',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;place();frame();timer=setInterval(tick,1000);}
+let score=0,left=30,target=null,timer=null;
+function place(){target={x:24+Math.random()*280,y:56+Math.random()*300};}
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);if(target){ctx.fillStyle=COLOR;ctx.beginPath();ctx.arc(target.x,target.y,30,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText(ICON,target.x,target.y+8);}ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.textAlign='left';ctx.fillText('得分 '+score+'  剩余 '+left+'s',12,28);}
+function tick(){left--;if(left<=0){clearInterval(timer);over();}else frame();}
+function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(!target||left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<38){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}});
+restart();
+</script></body></html>
