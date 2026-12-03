@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>蚂蚁消灭 - Ant Crusher</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{
+      font-family:'Segoe UI',sans-serif;
+      background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      color:#fff;
+      overflow:hidden;
+      padding:10px;
+    }
+    #info{
+      display:flex;
+      gap:20px;
+      margin-bottom:10px;
+      font-size:18px;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+    .info-item{
+      background:rgba(255,255,255,0.1);
+      padding:8px 16px;
+      border-radius:8px;
+      backdrop-filter:blur(5px);
+    }
+    .info-item span{
+      color:#4ade80;
+      font-weight:bold;
+    }
+    #canvas-container{
+      position:relative;
+      border-radius:12px;
+      overflow:hidden;
+      box-shadow:0 10px 40px rgba(0,0,0,0.5);
+    }
+    canvas{
+      display:block;
+      cursor:crosshair;
+      background:linear-gradient(180deg,#2d5016 0%,#1a3d0c 100%);
+    }
+    #controls{
+      display:flex;
+      gap:10px;
+      margin-top:15px;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+    button{
+      padding:12px 24px;
+      font-size:16px;
+      border:none;
+      border-radius:8px;
+      cursor:pointer;
+      transition:all 0.3s ease;
+      font-weight:bold;
+    }
+    #mode-btn{
+      background:linear-gradient(135deg,#3b82f6,#2563eb);
+      color:#fff;
+    }
+    #mode-btn:hover{
+      transform:translateY(-2px);
+      box-shadow:0 5px 20px rgba(59,130,246,0.4);
+    }
+    #mode-btn.v2{
+      background:linear-gradient(135deg,#ef4444,#dc2626);
+    }
+    #mode-btn.v2:hover{
+      box-shadow:0 5px 20px rgba(239,68,68,0.4);
+    }
+    #reset-btn{
+      background:linear-gradient(135deg,#10b981,#059669);
+      color:#fff;
+    }
+    #reset-btn:hover{
+      transform:translateY(-2px);
+      box-shadow:0 5px 20px rgba(16,185,129,0.4);
+    }
+    #game-over{
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-50%);
+      background:rgba(0,0,0,0.85);
+      padding:30px 50px;
+      border-radius:16px;
+      text-align:center;
+      display:none;
+      z-index:10;
+    }
+    #game-over h2{
+      font-size:32px;
+      margin-bottom:15px;
+      color:#4ade80;
+    }
+    #game-over p{
+      font-size:20px;
+      margin:10px 0;
+    }
+    #game-over .new-record{
+      color:#fbbf24;
+      animation:pulse 1s infinite;
+    }
+    @keyframes pulse{
+      0%,100%{opacity:1}
+      50%{opacity:0.5}
+    }
+    #start-hint{
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-50%);
+      font-size:24px;
+      color:rgba(255,255,255,0.7);
+      text-align:center;
+      pointer-events:none;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">
+    <div class="info-item">分数: <span id="score">0</span></div>
+    <div class="info-item">时间: <span id="time">30</span>秒</div>
+    <div class="info-item">最高分: <span id="best">0</span></div>
+  </div>
+  <div id="canvas-container">
+    <canvas id="c"></canvas>
+    <div id="start-hint">点击开始游戏</div>
+    <div id="game-over">
+      <h2>游戏结束!</h2>
+      <p>最终得分: <span id="final-score">0</span></p>
+      <p id="record-text"></p>
+    </div>
+  </div>
+  <div id="controls">
+    <button id="mode-btn">V1 经典模式</button>
+    <button id="reset-btn">重置最高分</button>
+  </div>
+  <script src="js/game.js"></script>
+</body>
+</html>

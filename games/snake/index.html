@@ -1,12 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>贪吃蛇系列</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <div class="grain"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Snake Arcade</p>
+        <h1>贪吃蛇系列</h1>
+      </div>
+      <p class="subtitle">V1经典模式与V2穿墙障碍版，两种不同体验。</p>
+    </header>
 
-<!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>贪吃蛇（占位）</title>
-<body style="font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0;background:#111;color:#eee;">
-  <div style="text-align:center;">
-    <h1>贪吃蛇</h1>
-    <p>这里将来是完整游戏页面。我可以随时帮你补上！</p>
-    <button onclick="location.reload()" style="padding:10px 14px;border-radius:8px;border:1px solid #444;background:#222;color:#eee;cursor:pointer;">重载</button>
+    <main class="layout">
+      <aside class="library-panel">
+        <h2>版本选择</h2>
+        <div id="game-list" class="game-list" role="list"></div>
+        <div class="coming-soon">
+          <h3>扩展点</h3>
+          <p>可在js/中添加新版本游戏模块。</p>
+        </div>
+      </aside>
+
+      <section class="stage-panel">
+        <div class="stage-header">
+          <div>
+            <p id="active-game-tag" class="game-tag">当前版本</p>
+            <h2 id="active-game-title">贪吃蛇</h2>
+            <p id="active-game-description" class="game-desc"></p>
+          </div>
+          <div class="controls">
+            <button id="start-btn" type="button">开始</button>
+            <button id="pause-btn" type="button">暂停</button>
+            <button id="restart-btn" type="button">重开</button>
+          </div>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="game-canvas" width="960" height="540" aria-label="游戏画布"></canvas>
+        </div>
+
+        <div class="hud">
+          <div class="hud-item"><span>分数</span><strong id="score-value">0</strong></div>
+          <div class="hud-item"><span>生命</span><strong id="lives-value">-</strong></div>
+          <div class="hud-item"><span>关卡</span><strong id="level-value">1</strong></div>
+          <div class="hud-item"><span>状态</span><strong id="state-value">空闲</strong></div>
+        </div>
+
+        <p id="status-text" class="status-text">准备就绪</p>
+        <p id="instruction-text" class="instruction-text"></p>
+      </section>
+    </main>
   </div>
+
+  <script src="js/game-registry.js"></script>
+  <script src="js/game-host.js"></script>
+  <script src="js/snake-v1.js"></script>
+  <script src="js/snake-v2.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

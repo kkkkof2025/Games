@@ -4,7 +4,10 @@
   const gridEl = document.getElementById('cardGrid');
   const searchInput = document.getElementById('searchInput');
   const sortSelect = document.getElementById('sortSelect');
-  const pillEls = Array.from(document.querySelectorAll('.pill'));
+  const filtersEl = document.getElementById('filters');
+  const resultCount = document.getElementById('resultCount');
+  const emptyState = document.getElementById('emptyState');
+  let pillEls = [];
   const themeToggle = document.getElementById('themeToggle');
 
   const overlay = document.getElementById('playOverlay');
@@ -85,10 +88,25 @@
       const btnInfo = document.createElement('button');
       btnInfo.className = 'btn';
       btnInfo.textContent = '详情';
-      btnInfo.addEventListener('click', () => alert(`${g.name}\n\n${g.desc}\n分类：${(g.cat||[]).join(', ')}`));
+      const detail = document.createElement('div');
+      detail.className = 'card-detail';
+      detail.hidden = true;
+      const rows = [
+        ['分类', (g.cat || []).join(' / ') || '—'],
+        ['标签', (g.tags || []).join(' / ') || '—'],
+        ['加入', g.addedAt || '—'],
+        ['入口', g.src || '—']
+      ];
+      if (best != null) rows.push(['最佳', String(best)]);
+      detail.innerHTML = rows.map(r => '<div><b>' + r[0] + '</b>：' + r[1] + '</div>').join('');
+      btnInfo.addEventListener('click', () => {
+        detail.hidden = !detail.hidden;
+        btnInfo.textContent = detail.hidden ? '详情' : '收起';
+      });
       actions.appendChild(btnPlay);
       actions.appendChild(btnInfo);
       body.appendChild(actions);
+      body.appendChild(detail);
 
       card.appendChild(body);
       gridEl.appendChild(card);
@@ -124,25 +142,55 @@
       case 'best':
         arr.sort((a,b) => (Number(localStorage.getItem(b.bestKey)||0) - Number(localStorage.getItem(a.bestKey)||0)));
         break;
-      default: // featured
-        arr.sort((a,b) => (b.featured?1:0) - (a.featured?1:0));
+      default: // 推荐：rank 主序，个人成绩与名称打破平局
+        arr.sort((a, b) => {
+          const ra = Number(a.rank) || (a.featured ? 4 : 2);
+          const rb = Number(b.rank) || (b.featured ? 4 : 2);
+          if (ra !== rb) return rb - ra;
+          const ba = Number(localStorage.getItem(a.bestKey) || 0);
+          const bb = Number(localStorage.getItem(b.bestKey) || 0);
+          if (ba !== bb) return bb - ba;
+          return a.name.localeCompare(b.name, 'zh');
+        });
     }
     return arr;
   }
 
-  function updateGrid() { renderCards(getFilteredSorted()); }
+  // 分类按钮由数据生成：新增分类无需改 HTML，避免筛选栏与清单漂移
+  const CAT_LABELS = {
+    classic: '经典', puzzle: '益智', action: '动作', creative: '创意',
+    strategy: '策略', simulation: '模拟', art: '艺术', casual: '休闲'
+  };
+  function buildFilters() {
+    const counts = {};
+    window.GAMES.forEach(g => (g.cat || []).forEach(c => { counts[c] = (counts[c] || 0) + 1; }));
+    const cats = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+    const parts = ['<button class="pill active" data-cat="all">全部 <span class="cnt">' + window.GAMES.length + '</span></button>'];
+    cats.forEach(c => parts.push('<button class="pill" data-cat="' + c + '">' +
+      (CAT_LABELS[c] || c) + ' <span class="cnt">' + counts[c] + '</span></button>'));
+    filtersEl.innerHTML = parts.join('');
+    pillEls = Array.from(filtersEl.querySelectorAll('.pill'));
+    pillEls.forEach(p => p.addEventListener('click', () => {
+      pillEls.forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      updateGrid();
+    }));
+  }
 
-  pillEls.forEach(p => p.addEventListener('click', () => {
-    pillEls.forEach(x => x.classList.remove('active'));
-    p.classList.add('active');
-    updateGrid();
-  }));
+  function updateGrid() {
+    const list = getFilteredSorted();
+    renderCards(list);
+    resultCount.textContent = '共 ' + list.length + ' 款';
+    emptyState.hidden = list.length > 0;
+  }
+
   searchInput.addEventListener('input', updateGrid);
   sortSelect.addEventListener('change', updateGrid);
 
   // ---- 打开即玩 ----
   let currentGame = null;
   function openGame(g) {
+    if (window._hmt) window._hmt.push(['_trackEvent', '游戏', '打开', g.id || g.name]);
     currentGame = g;
     playTitleEl.textContent = g.name || '游戏';
     playBadgesEl.innerHTML = '';
@@ -164,9 +212,11 @@
   }
   btnClose.addEventListener('click', closeGame);
   btnRestart.addEventListener('click', () => {
-    if (currentGame) {
-      frameLoading.style.display = '';
-      gameFrame.src = currentGame.src; // 直接重载
+    if (!currentGame) return;
+    frameLoading.style.display = '';
+    try { gameFrame.contentWindow.location.reload(); }
+    catch (e) {
+      gameFrame.src = currentGame.src + (currentGame.src.indexOf('?') >= 0 ? '&' : '?') + '__r=' + Date.now();
     }
   });
   btnFullscreen.addEventListener('click', () => {
@@ -189,5 +239,6 @@
   });
 
   // 初次渲染
+  buildFilters();
   updateGrid();
 })();

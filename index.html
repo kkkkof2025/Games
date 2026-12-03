@@ -7,6 +7,15 @@
   <title>王坤的小游戏集合</title>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="css/style.css" />
+  <script>
+  var _hmt = _hmt || [];
+  (function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ad6f5b95dfba749ff3e50f2e697a7e89";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+  })();
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -35,23 +44,19 @@
     <!-- 控件区：搜索 + 分类 + 排序 -->
     <section class="toolbar">
       <input id="searchInput" class="input" type="search" placeholder="搜索游戏（名称/标签）…" />
-      <div class="filters">
-        <button class="pill active" data-cat="all">全部</button>
-        <button class="pill" data-cat="classic">经典</button>
-        <button class="pill" data-cat="puzzle">益智</button>
-        <button class="pill" data-cat="action">动作</button>
-        <button class="pill" data-cat="casual">休闲</button>
-      </div>
+      <div class="filters" id="filters" aria-label="游戏分类"></div>
       <select id="sortSelect" class="select">
         <option value="featured">推荐排序</option>
         <option value="name">按名称</option>
         <option value="recent">最近加入</option>
         <option value="best">最佳成绩</option>
       </select>
+      <span id="resultCount" class="result-count"></span>
     </section>
 
     <!-- 卡片网格 -->
     <section id="cardGrid" class="grid"></section>
+    <p id="emptyState" class="empty-state" hidden>没有匹配的游戏，换个关键词或分类试试。</p>
   </main>
 
   <!-- 全屏“打开即玩”叠层 -->
@@ -77,9 +82,14 @@
 
   <footer class="site-footer">
     <div class="footer-left">
-      <span>© 2026 王坤 · 纯静态小游戏集合</span>
+      <span>© 2026 王坤 · 纯静态小游戏集合</span><br>
+      <span>如有问题反馈，请联系 <a class="link" href="mailto:wangkun.it@qq.com">wangkun.it@qq.com</a></span>
     </div>
     <div class="footer-right">
+      <a class="link" href="https://sokoban-puzzle-28417.app.workbuddy.host/?sharecode=7KHKPDXI4C" target="_blank" rel="noopener">推箱子 ↗</a>
+      <span class="dot">·</span>
+      <a class="link" href="https://one-rope-coop.app.workbuddy.host/?sharecode=WMI3QENRVB" target="_blank" rel="noopener">SomeCats 游戏厅 ↗</a>
+      <span class="dot">·</span>
       <a href="#" class="link disabled" title="即将支持">排行榜</a>
       <span class="dot">·</span>
       <a href="#" class="link disabled" title="即将支持">成就</a>

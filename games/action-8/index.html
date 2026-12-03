@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>突围闪避</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
+button{border:1px solid #ef4444;background:transparent;color:#ef4444;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>⚡ 突围闪避</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400" tabindex="0"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+const COLOR='#ef4444',ICON='⚡',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;loop();}
+
+let score=0,px=160,items=[],tickN=0,running=true;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle=COLOR;ctx.fillRect(px-40,H-28,80,12);items.forEach(it=>{ctx.fillStyle=it.c;ctx.beginPath();ctx.arc(it.x,it.y,12,0,7);ctx.fill();});ctx.fillStyle='#e8eefc';ctx.font='15px sans-serif';ctx.fillText('分数 '+score,12,24);}
+function loop(){if(!running)return;tickN++;if(tickN%14===0)items.push({x:24+Math.random()*(W-48),y:14,c:['#f87171','#fbbf24','#34d399','#60a5fa'][Math.floor(Math.random()*4)]});items.forEach(it=>it.y+=3.4);items=items.filter(it=>{if(it.y>H-34&&Math.abs(it.x-px)<44){score+=10;return false;}if(it.y>H){score=Math.max(0,score-5);return false;}return true;});frame();requestAnimationFrame(loop);}
+cv.onmousemove=e=>{const r=cv.getBoundingClientRect();px=(e.clientX-r.left)*W/r.width;};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')px=Math.max(44,px-18);if(e.key==='ArrowRight')px=Math.min(W-44,px+18);});
+
+restart();
+</script></body></html>

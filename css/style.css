@@ -76,9 +76,11 @@ body {
 .btn:active { opacity: .9; }
 
 .toolbar {
-  display: grid; grid-template-columns: 1fr auto auto; gap: 12px;
+  display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px;
   align-items: center; margin: 18px 0;
 }
+.result-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.empty-state { text-align: center; color: var(--muted); padding: 48px 12px; font-size: 14px; }
 .input, .select {
   width: 100%;
   border: 1px solid var(--border);
@@ -99,6 +101,14 @@ body {
   cursor: pointer;
 }
 .pill.active { border-style: solid; }
+.pill .cnt { opacity: .65; font-size: 11px; margin-left: 3px; }
+.card-detail {
+  margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+  background: var(--pill-bg); color: var(--muted); font-size: 12px; line-height: 1.7;
+}
+.card-detail[hidden] { display: none; }
+.card-detail b { color: var(--text); font-weight: 600; }
+.card-detail div { word-break: break-all; }
 
 .grid {
   display: grid;

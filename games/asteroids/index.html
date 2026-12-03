@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小行星系列</title>
+  <style>
+    :root { --bg: #000; --fg: #fff; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: monospace; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .container { text-align: center; }
+    h1 { margin: 0 0 15px; }
+    button { padding: 8px 16px; margin: 5px; font-size: 14px; cursor: pointer; background: #333; color: #fff; border: 1px solid #666; }
+    button:hover { background: #555; }
+    .version-btn.active { border-color: #fff; }
+    canvas { display: block; margin: 0 auto; }
+    .stats { font-size: 18px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>☄️ 小行星系列</h1>
+    <div>
+      <button class="version-btn active" onclick="loadVersion(1)">V1: 经典</button>
+      <button class="version-btn" onclick="loadVersion(2)">V2: 护盾模式</button>
+      <button onclick="startGame()">开始</button>
+      <button onclick="resetGame()">重置</button>
+    </div>
+    <div class="stats">分数: <span id="score">0</span> | 生命: <span id="lives">3</span></div>
+    <canvas id="gameCanvas" width="600" height="500"></canvas>
+    <p>↑ 加速 | ← → 转向 | 空格 射击</p>
+  </div>
+  <script src="js/asteroids.js"></script>
+</body>
+</html>
