@@ -1,118 +1,22 @@
-﻿<!DOCTYPE html>
-<html lang="zh">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>霓虹网格 - Neon Grid</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#000;color:#fff;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
-h1{font-size:1.4rem;margin:12px 0 6px;background:linear-gradient(90deg,#f0f,#0ff,#f0f);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none}
-.btn-row{display:flex;gap:8px;margin-bottom:10px}
-button{background:#111;border:1px solid #f0f4;color:#0ff;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.85rem}
-button.active{background:#0ff33;border-color:#0ff}
-.info-bar{display:flex;gap:16px;font-size:.8rem;color:#888;margin-bottom:8px}
-.info-bar span b{color:#0ff}
-canvas{border:2px solid #f0f4;border-radius:8px;max-width:100%}
-.msg{height:24px;font-size:.8rem;color:#0ff;margin-top:6px}
-</style>
-</head>
-<body>
-<h1>🌆 霓虹网格</h1>
-<div class="btn-row">
-<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
-<button id="bv2" onclick="setVer(2)">V2 混沌</button>
-</div>
-<div class="info-bar">
-<span>分数 <b id="sc">0</b></span>
-<span>等级 <b id="lvl">1</b></span>
-<span>最高 <b id="bst">-</b></span>
-</div>
-<canvas id="c"></canvas>
-<div class="msg" id="msg"></div>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>霓虹网格系列</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #10b981;background:transparent;color:#10b981;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>🧠 霓虹网格系列</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
 <script>
-const c=document.getElementById('c'),ctx=c.getContext('2d');
-const BK='best-neon-grid-v2';
-let W,H,GW=20,GH=20,grid=[],player={},enemies=[],score=0,lvl=1,ver=1,playing=false,cols,rows,TS,keys={},lastMove=0,moveDelay=120,particles=[],shaking=0;
-function setVer(v){ver=v;document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
-document.getElementById('bv'+v).classList.add('active');
-document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();}
-function init(){
-let ms=Math.min(window.innerWidth-30,420);c.width=ms;c.height=ms;
-W=c.width;H=c.height;cols=Math.floor(W/GW);rows=Math.floor(H/GH);TS=GW;
-grid=[];for(let r=0;r<rows;r++){let row=[];for(let c=0;c<cols;c++)row.push(0);grid.push(row);}
-player={x:1,y:1,trail:[]};
-enemies=[];spawnEnemy();
-score=0;lvl=1;moveDelay=120;playing=true;
-shaking=0;particles=[];
-document.getElementById('sc').textContent=score;document.getElementById('lvl').textContent=lvl;
-document.getElementById('msg').textContent='← → ↑ ↓ 移动，吃掉所有光点！';draw();}
-function spawnEnemy(){
-let ex=Math.floor(Math.random()*(cols-2))+1,ey=Math.floor(Math.random()*(rows-2))+1;
-if(ex<3&&ey<3)ey+=3;
-enemies.push({x:ex,y:ey,dir:Math.floor(Math.random()*4),spd:ver===1?800:500});}
-function addParticles(x,y,color){for(let i=0;i<6;i++)particles.push({x:x*TS+TS/2,y:y*TS+TS/2,vx:(Math.random()-0.5)*4,vy:(Math.random()-0.5)*4,life:20,color});}
-function draw(){
-ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
-for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-ctx.strokeStyle='#111';ctx.lineWidth=0.5;
-ctx.strokeRect(c*TS,r*TS,TS,TS);
-if(grid[r][c]===1){
-ctx.fillStyle='#0ff3';ctx.beginPath();ctx.arc(c*TS+TS/2,r*TS+TS/2,TS/4,0,Math.PI*2);ctx.fill();}}
-player.trail.forEach(t=>{ctx.fillStyle=`rgba(0,255,255,${0.3-t*0.02})`;ctx.fillRect(t.x*TS+2,t.y*TS+2,TS-4,TS-4);});
-ctx.fillStyle='#0ff';ctx.shadowColor='#0ff';ctx.shadowBlur=10;
-ctx.fillRect(player.x*TS+2,player.y*TS+2,TS-4,TS-4);
-ctx.shadowBlur=0;
-enemies.forEach(e=>{
-ctx.fillStyle='#f0f';ctx.shadowColor='#f0f';ctx.shadowBlur=10;
-ctx.beginPath();ctx.arc(e.x*TS+TS/2,e.y*TS+TS/2,TS/3,0,Math.PI*2);ctx.fill();});
-ctx.shadowBlur=0;
-particles.forEach(p=>{
-ctx.fillStyle=p.color;ctx.globalAlpha=p.life/20;
-ctx.fillRect(p.x-2,p.y-2,4,4);});
-ctx.globalAlpha=1;
-if(shaking>0){shaking--;ctx.fillStyle='rgba(255,0,0,0.1)';ctx.fillRect(0,0,W,H);}}
-function update(){
-if(!playing)return;
-let now=Date.now();
-let dx=0,dy=0;
-if(keys['ArrowLeft']||keys['KeyA'])dx=-1;
-if(keys['ArrowRight']||keys['KeyD'])dx=1;
-if(keys['ArrowUp']||keys['KeyW'])dy=-1;
-if(keys['ArrowDown']||keys['KeyS'])dy=1;
-if((dx!==0||dy!==0)&&now-lastMove>moveDelay){
-let nx=player.x+dx,ny=player.y+dy;
-if(nx>=0&&nx<cols&&ny>=0&&ny<rows&&grid[ny][nx]!==2){
-player.trail.push({x:player.x,y:player.y});
-if(player.trail.length>12)player.trail.shift();
-player.x=nx;player.y=ny;
-if(player.trail.some(t=>t.x===player.x&&t.y===player.y)){playing=false;document.getElementById('msg').textContent='💥 撞到自己了！分数 '+score;
-let prev=parseInt(localStorage.getItem(BK)||'0');if(score>prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score;}
-return;}
-if(grid[player.y][player.x]===1){grid[player.y][player.x]=0;score+=10;addParticles(player.x,player.y,'#0ff');
-document.getElementById('sc').textContent=score;
-if(grid.every(row=>row.every(c=>c!==1))){
-lvl++;document.getElementById('lvl').textContent=lvl;moveDelay=Math.max(50,moveDelay-10);
-spawnEnemy();for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(Math.random()<0.3)grid[r][c]=1;}}
-lastMove=now;}}
-enemies.forEach(e=>{
-if(now-e.spd>1000){
-let pdx=player.x-e.x,pdy=player.y-e.y;
-if(Math.abs(pdx)>Math.abs(pdy))e.dir=pdx>0?1:3;
-else e.dir=pdy>0?2:0;
-let nx=e.x,ny=e.y;
-if(e.dir===0)ny--;else if(e.dir===1)nx++;else if(e.dir===2)ny++;else nx--;
-if(nx>=0&&nx<cols&&ny>=0&&ny<rows){e.x=nx;e.y=ny;}
-e.spd=now;}
-if(e.x===player.x&&e.y===player.y){playing=false;shaking=10;
-document.getElementById('msg').textContent='💥 被抓住了！分数 '+score;
-let prev=parseInt(localStorage.getItem(BK)||'0');if(score>prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score;}}});
-particles=particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.life--;return p.life>0;});
-draw();requestAnimationFrame(update);}
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
-document.addEventListener('keyup',e=>keys[e.code]=false);
-document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();
-setTimeout(update,16);
-</script>
-</body>
-</html>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#10b981',ICON='🧠',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;init();}
+var emo=['🎈','🍎','🌟','🎲','🧩','🎨','⚽','🎵'];var cards=[],open=[],score=0,left=45,timer=null;
+function init(){cards=emo.concat(emo).sort(function(){return Math.random()-.5});open=[];score=0;left=45;render();clearInterval(timer);timer=setInterval(function(){left--;if(left<=0){clearInterval(timer);MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}else render();},1000);}
+function render(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('配对 '+score+'  剩余 '+left+'s',12,28);cards.forEach(function(c,i){var x=18+(i%4)*82,y=46+Math.floor(i/4)*82;var show=open.indexOf(i)>=0||open.some(function(j){return cards[j]===c&&j<i&&open.indexOf(j)>=0});ctx.fillStyle=show?'#1e293b':COLOR;ctx.fillRect(x,y,72,72);ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(show?c:'?',x+36,y+48);});}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;var i=Math.floor((y-46)/82)*4+Math.floor((x-18)/82);if(i<0||i>=16||open.indexOf(i)>=0)return;open.push(i);if(open.length===2){if(cards[open[0]]===cards[open[1]])score+=10;open=[];}render();});
+restart();
+</script></body></html>
