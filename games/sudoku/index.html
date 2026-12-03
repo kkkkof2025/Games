@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数独系列</title>
+  <style>
+    :root { --bg: #1e293b; --fg: #f1f5f9; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .container { text-align: center; }
+    h1 { margin: 0 0 15px; }
+    .controls { margin: 15px 0; }
+    button { padding: 8px 16px; margin: 5px; font-size: 14px; cursor: pointer; background: #3b82f6; color: white; border: none; border-radius: 6px; }
+    .version-btn { background: #475569; }
+    .version-btn.active { background: #3b82f6; }
+    #board { display: inline-grid; grid-template-columns: repeat(9, 40px); gap: 1px; background: #334155; padding: 2px; margin: 15px 0; }
+    .cell { width: 40px; height: 40px; background: #0f172a; border: none; font-size: 20px; font-weight: bold; color: var(--fg); text-align: center; cursor: pointer; }
+    .cell:focus { outline: 2px solid #3b82f6; }
+    .cell.fixed { color: #94a3b8; cursor: default; }
+    .cell.error { color: #ef4444; }
+    .cell.selected { background: #1e3a5f; }
+    .thick-right { border-right: 2px solid #64748b; }
+    .thick-bottom { border-bottom: 2px solid #64748b; }
+    .numpad { margin: 15px 0; }
+    .numpad button { width: 40px; height: 40px; margin: 2px; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔢 数独系列</h1>
+    <div class="controls">
+      <button class="version-btn active" onclick="loadVersion(1)">V1: 简单</button>
+      <button class="version-btn" onclick="loadVersion(2)">V2: 困难</button>
+      <button onclick="initGame()">新游戏</button>
+      <button onclick="checkSolution()">检查</button>
+    </div>
+    <div id="board"></div>
+    <div class="numpad">
+      <button onclick="inputNum(1)">1</button>
+      <button onclick="inputNum(2)">2</button>
+      <button onclick="inputNum(3)">3</button>
+      <button onclick="inputNum(4)">4</button>
+      <button onclick="inputNum(5)">5</button>
+      <button onclick="inputNum(6)">6</button>
+      <button onclick="inputNum(7)">7</button>
+      <button onclick="inputNum(8)">8</button>
+      <button onclick="inputNum(9)">9</button>
+      <button onclick="inputNum(0)">✕</button>
+    </div>
+    <p id="message"></p>
+  </div>
+  <script src="js/sudoku.js"></script>
+</body>
+</html>

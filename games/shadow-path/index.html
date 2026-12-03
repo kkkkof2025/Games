@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>暗影之路</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;color:#fff;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+#top-bar{display:flex;gap:12px;align-items:center;padding:10px;flex-wrap:wrap;justify-content:center}
+.btn{padding:6px 14px;border:2px solid #444;background:transparent;color:#aaa;border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.btn.active{border-color:#8b5cf6;color:#8b5cf6}
+canvas{display:block;margin-top:4px;border:2px solid #333;border-radius:4px}
+</style>
+</head>
+<body>
+<div id="top-bar">
+  <button class="btn active" id="btn-v1" onclick="switchVer(1)">V1 暗影模式</button>
+  <button class="btn" id="btn-v2" onclick="switchVer(2)">V2 光影交织</button>
+  <span style="margin-left:20px">分数: <b id="score">0</b> | 生命: <b id="lives">3</b> | 最高: <b id="best">0</b></span>
+</div>
+<canvas id="gc" width="400" height="600"></canvas>
+<script src="js/game.js"></script>
+</body>
+</html>

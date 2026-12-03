@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>太空侵略者系列</title>
+  <style>
+    :root { --bg: #000; --fg: #0f0; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: monospace; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .container { text-align: center; }
+    h1 { margin: 0 0 15px; text-shadow: 0 0 10px #0f0; }
+    .controls { margin: 15px 0; }
+    button { padding: 8px 16px; margin: 5px; font-size: 14px; cursor: pointer; background: #1a1a1a; color: #0f0; border: 1px solid #0f0; border-radius: 4px; }
+    button:hover { background: #0f0; color: #000; }
+    .version-btn { border-color: #333; }
+    .version-btn.active { border-color: #0f0; }
+    canvas { border: 1px solid #0f0; display: block; margin: 0 auto; }
+    .stats { font-size: 18px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>👾 太空侵略者系列</h1>
+    <div class="controls">
+      <button class="version-btn active" onclick="loadVersion(1)">V1: 经典模式</button>
+      <button class="version-btn" onclick="loadVersion(2)">V2: 快速突袭</button>
+      <button onclick="startGame()">开始</button>
+      <button onclick="resetGame()">重置</button>
+    </div>
+    <div class="stats">分数: <span id="score">0</span> | 生命: <span id="lives">3</span> | 最高: <span id="best">0</span></div>
+    <canvas id="gameCanvas" width="600" height="500"></canvas>
+    <p>← → 移动 | 空格 射击</p>
+  </div>
+  <script src="js/space-invaders.js"></script>
+</body>
+</html>

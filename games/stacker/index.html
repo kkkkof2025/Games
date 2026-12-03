@@ -1,0 +1,102 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>堆叠大师 - Stacker</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#fff;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
+h1{font-size:1.4rem;margin:12px 0 6px;color:#ff6b6b;text-shadow:0 0 20px #ff6b6b88}
+.sub{font-size:.8rem;color:#666;margin-bottom:10px}
+.btn-row{display:flex;gap:8px;margin-bottom:10px}
+button{background:#111;border:1px solid #ff6b6b44;color:#ff6b6b;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.85rem;transition:all .2s}
+button:hover{background:#ff6b6b22}
+button.active{background:#ff6b6b33;border-color:#ff6b6b}
+.info-bar{display:flex;gap:16px;font-size:.8rem;color:#888;margin-bottom:8px}
+.info-bar span b{color:#ff6b6b}
+canvas{border:2px solid #ff6b6b33;border-radius:8px;max-width:100%}
+.msg{height:24px;font-size:.8rem;color:#ff6b6b;margin-top:6px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🏗️ 堆叠大师</h1>
+<div class="sub">方块左右移动，点击对齐上层！层数越高速度越快</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
+<button id="bv2" onclick="setVer(2)">V2 极速</button>
+</div>
+<div class="info-bar">
+<span>关卡 <b id="lvl">1</b></span>
+<span>层数 <b id="stp">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg"></div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-stacker-v2';
+let W=7,H=12,COLS=W,ROWS=H,BW,BH,blocks=[],cur={},ver=1,playing=false,gameover=false,dir=1,speed=300,score=0,lvl=1;
+
+function setVer(v){ver=v;document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+document.getElementById('bv'+v).classList.add('active');
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();}
+function init(){
+let ms=Math.min(window.innerWidth-30,380);c.width=ms;c.height=ms;
+BW=ms/COLS;BH=ms/ROWS;
+blocks=[];for(let r=0;r<ROWS;r++){let row=[];for(let c=0;c<COLS;c++)row.push(0);blocks.push(row);}
+cur={r:0,w:3,pos:0,dir:1};
+playing=true;gameover=false;dir=1;speed=ver===1?300:150;score=0;
+document.getElementById('lvl').textContent=lvl;
+document.getElementById('stp').textContent='0';
+document.getElementById('msg').textContent='点击开始！';
+draw();
+}
+function draw(){
+ctx.clearRect(0,0,c.width,c.height);
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+if(blocks[r][c]){ctx.fillStyle=`hsl(${330-blocks[r][c]*15},80%,${50-blocks[r][c]*2}%)`;
+ctx.shadowColor='#ff6b6b';ctx.shadowBlur=5;ctx.fillRect(c*BW+1,r*BH+1,BW-2,BH-2);}}
+if(playing&&cur.r<ROWS){
+ctx.fillStyle='#ff6b6b';ctx.shadowColor='#ff6b6b';ctx.shadowBlur=10;
+ctx.fillRect(cur.pos*BW+1,cur.r*BH+1,cur.w*BW-2,BH-2);}
+ctx.shadowBlur=0;}
+function update(){
+if(!playing||gameover)return;
+cur.pos+=dir;
+if(cur.pos+cur.w>COLS||cur.pos<0){dir*=-1;cur.pos=Math.max(0,Math.min(COLS-cur.w,cur.pos));}
+draw();}
+function drop(){
+if(!playing){playing=true;gameover=false;lvl=1;speed=ver===1?300:150;init();return;}
+let prev=cur.pos;
+cur.r++;
+if(cur.r>=ROWS){
+playing=false;
+score=ROWS*10;
+document.getElementById('msg').textContent=`🎉 完美通关！得分 ${score}`;
+let prev=parseInt(localStorage.getItem(BK)||'0');
+if(score>prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score}
+lvl++;setTimeout(init,2000);return;}
+speed=Math.max(50,speed-(ver===1?15:25));
+let newPos=cur.pos;
+let newW=cur.w;
+let overhangL=prev<cur.pos?prev:cur.pos;
+let overhangR=prev+cur.w>cur.pos+cur.w?prev+cur.w:cur.pos+cur.w;
+if(overhangR-overhangL<1){gameover=true;playing=false;
+document.getElementById('msg').textContent=`💥 游戏结束！到达 ${cur.r} 层`;
+let prev=parseInt(localStorage.getItem(BK)||'0');
+let sc=cur.r*10;
+if(sc>prev){localStorage.setItem(BK,sc);document.getElementById('bst').textContent=sc}
+return;}
+cur.pos=overhangL;cur.w=overhangR-overhangL;
+for(let cc=cur.pos;cc<cur.pos+cur.w;cc++)blocks[cur.r-1][cc]=cur.r;
+document.getElementById('stp').textContent=cur.r;
+dir=Math.random()<0.5?1:-1;
+draw();setTimeout(update,speed);}
+c.addEventListener('click',e=>{drop();});
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();drop();}});
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();
+setInterval(update,speed);
+</script>
+</body>
+</html>

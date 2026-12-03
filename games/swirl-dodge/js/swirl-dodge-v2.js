@@ -1,0 +1,61 @@
+﻿/**
+ * Swirl Dodge V2 - Double Swirl
+ */
+(function createSwirlV2(global) {
+  const COLORS = { bg:'#0a0a1a', arm1:'#ff00aa', arm2:'#00ffaa', player:'#fbbf24', text:'#e2e8f0' };
+
+  function createGame() {
+    let canvas, ctx, w, h;
+    let angle1, angle2, speed1, speed2, radius, playerY, playerVY, score, gameOver;
+    let isRunning, isPaused, animId, lastTime;
+    let setHud, setStatus;
+
+    function mount(o){
+      canvas=o.canvas;ctx=canvas.getContext('2d');setHud=o.setHud;setStatus=o.setStatus;
+      canvas.width=960;canvas.height=540;w=960;h=540;
+      reset();document.addEventListener('keydown',onKey);
+      setStatus('空格跳跃，躲避两根反向旋转的杆子');
+    }
+
+    function reset(){angle1=0;angle2=Math.PI;speed1=2;speed2=-2.5;radius=150;playerY=h/2;playerVY=0;score=0;gameOver=false;isRunning=false;isPaused=false;updateHud();}
+    function updateHud(){setHud({score,level:Math.floor(score/10)+1,state:isRunning?(isPaused?'暂停':'游戏中'):'空闲'});}
+
+    function update(dt){
+      if(!isRunning||isPaused||gameOver)return;
+      angle1+=speed1*dt*0.05;angle2+=speed2*dt*0.05;
+      playerY+=playerVY;playerVY+=0.6;
+      if(playerY<10){playerY=10;playerVY=0;}if(playerY>h-10){playerY=h-10;playerVY=0;}
+      speed1+=0.002;speed2-=0.002;
+      
+      for(const a of[angle1,angle2]){
+        const ax=w/2+Math.cos(a)*radius,ay=h/2+Math.sin(a)*radius;
+        if(Math.hypot(ax-w/2,ay-playerY)<20){gameOver=true;isRunning=false;const b=parseInt(localStorage.getItem('best-swirl-dodge-v2')||'0');if(score>b)localStorage.setItem('best-swirl-dodge-v2',score);setStatus('结束！得分：'+Math.floor(score));updateHud();}
+      }
+      score+=0.15;updateHud();
+    }
+
+    function draw(){
+      ctx.fillStyle=COLORS.bg;ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle='rgba(255,255,255,0.03)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(w/2,h/2,radius,0,Math.PI*2);ctx.stroke();
+      for(const[angle,color] of[[angle1,COLORS.arm1],[angle2,COLORS.arm2]]){
+        const ax=w/2+Math.cos(angle)*radius,ay=h/2+Math.sin(angle)*radius;
+        ctx.strokeStyle=color+'40';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(w/2,h/2);ctx.lineTo(ax,ay);ctx.stroke();
+        ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w/2,h/2);ctx.lineTo(ax,ay);ctx.stroke();
+        ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(ax,ay,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      }
+      ctx.fillStyle=COLORS.player;ctx.shadowColor=COLORS.player;ctx.shadowBlur=10;ctx.beginPath();ctx.arc(w/2,playerY,9,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle='#94a3b8';ctx.font='14px "Barlow",sans-serif';ctx.textAlign='center';ctx.fillText('得分:'+Math.floor(score),w/2,h-20);
+      if(gameOver){ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(0,0,w,h);ctx.fillStyle='#fbbf24';ctx.font='bold 36px "Chakra Petch",sans-serif';ctx.textAlign='center';ctx.fillText('游戏结束',w/2,h/2);ctx.fillStyle='#94a3b8';ctx.font='18px "Barlow",sans-serif';ctx.fillText('得分:'+Math.floor(score),w/2,h/2+40);}
+    }
+
+    function loop(time){if(!lastTime)lastTime=time;const dt=time-lastTime;lastTime=time;if(dt<100){update(dt);draw();}animId=requestAnimationFrame(loop);}
+    function onKey(e){if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(isRunning&&!isPaused&&!gameOver)playerVY=-10;}}
+    function start(){if(isRunning)return;reset();isRunning=true;lastTime=0;setStatus('小心两根杆子！');if(!animId)animId=requestAnimationFrame(loop);}
+    function togglePause(){if(!isRunning)return;isPaused=!isPaused;setStatus(isPaused?'暂停':'继续');}
+    function restart(){isRunning=false;reset();setStatus('按"开始"');}
+    function destroy(){if(animId)cancelAnimationFrame(animId);animId=null;document.removeEventListener('keydown',onKey);}
+    lastTime=0;if(!animId)animId=requestAnimationFrame(loop);
+    return{mount,start,togglePause,restart,destroy};
+  }
+  global.GameArcade=global.GameArcade||{};global.GameArcade.createSwirlV2=createGame;
+})(window);

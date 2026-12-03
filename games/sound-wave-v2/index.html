@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>声波操控系列</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #0a0a2a 0%, #1a1a4a 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; color: #fff; }
+    .header { padding: 15px; text-align: center; width: 100%; background: rgba(0,0,0,0.5); }
+    .header h1 { font-size: 24px; margin-bottom: 5px; }
+    .game-info { display: flex; gap: 25px; padding: 10px; font-size: 16px; }
+    .version-tabs { display: flex; gap: 10px; margin: 10px 0; }
+    .version-tab { padding: 8px 20px; background: rgba(255,255,255,0.1); border: none; border-radius: 20px; color: #fff; cursor: pointer; }
+    .version-tab.active { background: #aa44ff; color: '#fff'; }
+    .game-container { margin: 10px; }
+    canvas { border-radius: 10px; box-shadow: 0 0 30px rgba(170,68,255,0.4); }
+    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 36px; margin-bottom: 20px; }
+    .overlay p { font-size: 18px; margin: 10px; text-align: center; max-width: 400px; }
+    .btn { padding: 15px 50px; font-size: 20px; background: linear-gradient(135deg, #aa44ff, #8822dd); border: none; border-radius: 25px; color: #fff; cursor: pointer; margin: 15px; }
+    .btn:hover { transform: scale(1.05); }
+    .instructions { background: rgba(0,0,0,0.4); padding: 10px 20px; border-radius: 10px; margin-top: 10px; font-size: 13px; color: #aaa; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🔊 声波操控系列</h1>
+    <div class="game-info">
+      <span>关卡: <span id="level">1</span></span>
+      <span>声波: <span id="waves">0</span></span>
+      <span>最高关: <span id="best">0</span></span>
+    </div>
+    <div class="version-tabs">
+      <button class="version-tab active" data-v="1">V1 引导模式</button>
+      <button class="version-tab" data-v="2">V2 推拉模式</button>
+    </div>
+  </div>
+  <div class="game-container">
+    <canvas id="gameCanvas" width="500" height="400"></canvas>
+  </div>
+  <div class="overlay" id="overlay">
+    <h2>🔊 声波操控</h2>
+    <p>发射声波推动物体到达目标！<br>点击发射，声波推动小球</p>
+    <button class="btn" id="startBtn">开始游戏</button>
+  </div>
+  <div class="instructions">🎯 点击发射声波 | 声波推动球 | 绿圈=目标 | R重开</div>
+  <script>
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
+let version=1,gameRunning=false,level=1,waveCount=0,bestLevel=parseInt(localStorage.getItem('best-sound-wave-v2')||'0');
+document.getElementById('best').textContent=bestLevel;
+let ball={x:80,y:200,vx:0,vy:0,radius:12};
+let target={x:400,y:200,radius:25};
+let waves=[],obstacles=[];
+const levels=[{ball:{x:80,y:200},target:{x:400,y:200},obstacles:[]},{ball:{x:80,y:100},target:{x:400,y:300},obstacles:[{x:250,y:200,w:20,h:150}]},{ball:{x:80,y:300},target:{x:400,y:100},obstacles:[{x:200,y:150,w:100,h:20},{x:300,y:250,w:100,h:20}]}];
+function initLevel(){const lvl=levels[(level-1)%levels.length];ball={...lvl.ball,vx:0,vy:0,radius:12};target={...lvl.target,radius:25};obstacles=[...lvl.obstacles];waves=[];waveCount=0;document.getElementById('waves').textContent=waveCount;}
+function drawObstacles(){ctx.fillStyle='#333366';obstacles.forEach(o=>{ctx.fillRect(o.x,o.y,o.w,o.h);});}
+function drawTarget(){ctx.strokeStyle='#44ff88';ctx.lineWidth=3;ctx.beginPath();ctx.arc(target.x,target.y,target.radius,0,Math.PI*2);ctx.stroke();ctx.font='20px Arial';ctx.textAlign='center';ctx.fillText('🎯',target.x,target.y+7);}
+function drawBall(){ctx.fillStyle='#ff6644';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.radius,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
+function drawWaves(){waves.forEach(w=>{ctx.strokeStyle=`rgba(170,68,255,${w.life/30})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(w.x,w.y,w.radius,0,Math.PI*2);ctx.stroke();});}
+function emitWave(e){if(!gameRunning)return;const rect=canvas.getBoundingClientRect();const mx=e.clientX-rect.left,my=e.clientY-rect.top;const angle=Math.atan2(my-ball.y,mx-ball.x);waves.push({x:ball.x,y:ball.y,radius:20,angle,life:30,push:version===1});waveCount++;document.getElementById('waves').textContent=waveCount;}
+function updateWaves(){waves=waves.filter(w=>{w.radius+=version===1?4:3;w.life--;if(version===1){const dx=ball.x-w.x;const dy=ball.y-w.y;const dist=Math.sqrt(dx*dx+dy*dy);if(dist<w.radius+ball.radius&&dist>w.radius-10){ball.vx+=Math.cos(w.angle)*3;ball.vy+=Math.sin(w.angle)*3;}}else{const dx=ball.x-w.x;const dy=ball.y-w.y;const dist=Math.sqrt(dx*dx+dy*dy);if(dist<w.radius+ball.radius&&dist>w.radius-20){const pushAngle=Math.atan2(dy,dx);ball.vx+=Math.cos(pushAngle)*2;ball.vy+=Math.sin(pushAngle)*2;}}return w.life>0;});}
+function updateBall(){ball.x+=ball.vx;ball.y+=ball.vy;ball.vx*=0.98;ball.vy*=0.98;if(ball.x<ball.radius){ball.x=ball.radius;ball.vx*=-0.5;}if(ball.x>canvas.width-ball.radius){ball.x=canvas.width-ball.radius;ball.vx*=-0.5;}if(ball.y<ball.radius){ball.y=ball.radius;ball.vy*=-0.5;}if(ball.y>canvas.height-ball.radius){ball.y=canvas.height-ball.radius;ball.vy*=-0.5;}obstacles.forEach(o=>{if(ball.x+ball.radius>o.x&&ball.x-ball.radius<o.x+o.w&&ball.y+ball.radius>o.y&&ball.y-ball.radius<o.y+o.h){if(ball.x<o.x||ball.x>o.x+o.w)ball.vx*=-1;else ball.vy*=-1;}});const dist=Math.sqrt((ball.x-target.x)**2+(ball.y-target.y)**2);if(dist<target.radius){if(level>bestLevel){bestLevel=level;localStorage.setItem('best-sound-wave-v2',bestLevel);document.getElementById('best').textContent=bestLevel;}level++;document.getElementById('level').textContent=level;initLevel();}}
+function resetGame(){initLevel();}
+function gameLoop(){ctx.fillStyle='#0a0a2a';ctx.fillRect(0,0,canvas.width,canvas.height);drawObstacles();drawTarget();drawWaves();drawBall();if(gameRunning){updateWaves();updateBall();}requestAnimationFrame(gameLoop);}
+canvas.addEventListener('click',emitWave);
+document.addEventListener('keydown',(e)=>{if(e.code==='KeyR')resetGame();});
+document.querySelectorAll('.version-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.version-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');version=parseInt(t.dataset.v);resetGame();});});
+document.getElementById('startBtn').addEventListener('click',()=>{gameRunning=true;resetGame();document.getElementById('overlay').classList.add('hidden');});
+initLevel();gameLoop();
+  </script>
+</body>
+</html>

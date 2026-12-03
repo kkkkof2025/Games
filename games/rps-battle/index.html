@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猜拳大战 - RPS Battle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0d1117;
+            color: #ffd700;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        #gameContainer {
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .subtitle {
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .version-select {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .version-card {
+            background: linear-gradient(135deg, #1a1f2e, #0d1117);
+            border: 2px solid #ffd700;
+            border-radius: 15px;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 280px;
+        }
+
+        .version-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.3);
+        }
+
+        .version-card h3 {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+        }
+
+        .version-card p {
+            color: #aaa;
+            line-height: 1.6;
+        }
+
+        .version-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .battle-area {
+            position: relative;
+            margin: 20px 0;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 15px;
+            background: #161b22;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.1);
+        }
+
+        .hp-bars {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            gap: 20px;
+        }
+
+        .hp-bar-container {
+            flex: 1;
+            text-align: center;
+        }
+
+        .hp-bar-label {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .hp-bar {
+            height: 30px;
+            background: #1a1f2e;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid #ffd700;
+            position: relative;
+        }
+
+        .hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444, #ffd700, #44ff44);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #0d1117;
+        }
+
+        .combo-counter {
+            font-size: 1.1em;
+            margin: 10px 0;
+            min-height: 30px;
+        }
+
+        .combo-active {
+            color: #ff6b6b;
+            animation: pulse 0.5s ease infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .move-btn {
+            background: linear-gradient(135deg, #1a1f2e, #0d1117);
+            border: 2px solid #ffd700;
+            color: #ffd700;
+            padding: 20px 30px;
+            font-size: 2em;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 100px;
+        }
+
+        .move-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #0d1117;
+            transform: scale(1.1);
+        }
+
+        .move-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .move-btn.special {
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+            animation: glow 1s ease infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 107, 107, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 107, 107, 0.8); }
+        }
+
+        .special-round {
+            background: rgba(255, 107, 107, 0.2);
+            border: 2px solid #ff6b6b;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .score-display {
+            font-size: 1.3em;
+            margin: 20px 0;
+            color: #aaa;
+        }
+
+        .score-display span {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .back-btn {
+            background: transparent;
+            border: 1px solid #ffd700;
+            color: #ffd700;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: #ffd700;
+            color: #0d1117;
+        }
+
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .game-over.active {
+            display: flex;
+        }
+
+        .game-over-content {
+            background: #161b22;
+            border: 3px solid #ffd700;
+            border-radius: 20px;
+            padding: 50px;
+            text-align: center;
+            max-width: 500px;
+            animation: zoomIn 0.5s ease;
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .game-over-content h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+
+        .game-over-content .result {
+            font-size: 1.5em;
+            margin: 20px 0;
+        }
+
+        .game-over-content .stats {
+            color: #aaa;
+            line-height: 1.8;
+            margin: 20px 0;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #0d1117;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid #ffd700;
+            color: #ffd700;
+        }
+
+        .vs-animation {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5em;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+            animation: vsFlash 1s ease;
+            pointer-events: none;
+        }
+
+        @keyframes vsFlash {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.5); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8em; }
+            .version-card { width: 100%; }
+            .move-btn { padding: 15px 20px; font-size: 1.5em; }
+            canvas { width: 100% !important; height: auto !important; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <h1>✊ 猜拳大战 ✋</h1>
+        <div class="subtitle">Rock Paper Scissors Battle</div>
+
+        <!-- 版本选择界面 -->
+        <div id="menuScreen" class="screen active">
+            <div class="version-select">
+                <div class="version-card" onclick="startGame('v1')">
+                    <div class="version-icon">⚔️</div>
+                    <h3>V1 经典对战</h3>
+                    <p>双方各5HP<br>赢一局扣1HP<br>先归零者败</p>
+                </div>
+                <div class="version-card" onclick="startGame('v2')">
+                    <div class="version-icon">🔥</div>
+                    <h3>V2 连击模式</h3>
+                    <p>连胜3次触发必杀技<br>特殊回合限出手势<br>策略性更强</p>
+                </div>
+            </div>
+            <div class="score-display">
+                最高分: <span id="menuBestScore">0</span>
+            </div>
+        </div>
+
+        <!-- 游戏界面 -->
+        <div id="gameScreen" class="screen">
+            <div class="hp-bars">
+                <div class="hp-bar-container">
+                    <div class="hp-bar-label">玩家</div>
+                    <div class="hp-bar">
+                        <div class="hp-fill" id="playerHP" style="width: 100%">5</div>
+                    </div>
+                </div>
+                <div class="hp-bar-container">
+                    <div class="hp-bar-label">电脑</div>
+                    <div class="hp-bar">
+                        <div class="hp-fill" id="enemyHP" style="width: 100%">5</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="combo-counter" id="comboDisplay"></div>
+
+            <div class="special-round" id="specialRound" style="display: none">
+                <strong>⚡ 特殊回合！</strong>只能出 <span id="specialMove"></span>
+            </div>
+
+            <div class="battle-area">
+                <canvas id="gameCanvas" width="800" height="400"></canvas>
+            </div>
+
+            <div class="score-display">
+                关卡: <span id="levelDisplay">1</span> | 
+                分数: <span id="scoreDisplay">0</span> | 
+                最高分: <span id="bestScoreDisplay">0</span>
+            </div>
+
+            <div class="buttons">
+                <button class="move-btn" id="btnRock" onclick="playerMove(0)">✊</button>
+                <button class="move-btn" id="btnScissors" onclick="playerMove(1)">✌️</button>
+                <button class="move-btn" id="btnPaper" onclick="playerMove(2)">✋</button>
+            </div>
+
+            <button class="back-btn" onclick="backToMenu()">返回菜单</button>
+        </div>
+
+        <!-- 游戏结束弹窗 -->
+        <div id="gameOver" class="game-over">
+            <div class="game-over-content">
+                <h2 id="resultTitle">游戏结束</h2>
+                <div class="result" id="resultText"></div>
+                <div class="stats" id="gameStats"></div>
+                <div class="btn-group">
+                    <button class="btn" onclick="restartGame()">再来一局</button>
+                    <button class="btn btn-secondary" onclick="backToMenu()">返回菜单</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态
+        const gameState = {
+            version: 'v1',
+            playerHP: 5,
+            enemyHP: 5,
+            maxHP: 5,
+            level: 1,
+            score: 0,
+            bestScore: 0,
+            combo: 0,
+            maxCombo: 0,
+            wins: 0,
+            losses: 0,
+            draws: 0,
+            isSpecialRound: false,
+            specialMove: -1,
+            isAnimating: false,
+            playerChar: null,
+            enemyChar: null
+        };
+
+        // 手势定义
+        const MOVES = ['✊', '✌️', '✋'];
+        const MOVE_NAMES = ['石头', '剪刀', '布'];
+
+        // Canvas
+        let canvas, ctx;
+
+        // 角色类
+        class Character {
+            constructor(x, y, isPlayer) {
+                this.x = x;
+                this.y = y;
+                this.isPlayer = isPlayer;
+                this.move = -1;
+                this.hp = 5;
+                this.maxHP = 5;
+                this.eyeBlink = 0;
+                this.animFrame = 0;
+                this.shakeX = 0;
+                this.shakeY = 0;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x + this.shakeX, this.y + this.shakeY);
+
+                // 身体
+                ctx.fillStyle = this.isPlayer ? '#4a9eff' : '#ff6b6b';
+                ctx.beginPath();
+                ctx.arc(0, 0, 60, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // 眼睛
+                const blink = this.eyeBlink > 0;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.ellipse(-20, -15, 10, blink ? 2 : 12, 0, 0, Math.PI * 2);
+                ctx.ellipse(20, -15, 10, blink ? 2 : 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (!blink) {
+                    ctx.fillStyle = '#000';
+                    ctx.beginPath();
+                    ctx.arc(-20, -15, 5, 0, Math.PI * 2);
+                    ctx.arc(20, -15, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 嘴巴
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                if (this.move === -1) {
+                    // 微笑
+                    ctx.arc(0, 0, 25, 0.2, Math.PI - 0.2);
+                } else if (this.move === 0) {
+                    // 石头 - 严肃
+                    ctx.moveTo(-15, 15);
+                    ctx.lineTo(15, 15);
+                } else if (this.move === 1) {
+                    // 剪刀 - 开心
+                    ctx.arc(0, 5, 20, 0.3, Math.PI - 0.3);
+                } else {
+                    // 布 - 微笑
+                    ctx.arc(0, 0, 20, 0.1, Math.PI - 0.1);
+                }
+                ctx.stroke();
+
+                // 手势显示
+                if (this.move >= 0) {
+                    ctx.font = '60px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(MOVES[this.move], 0, 50);
+                }
+
+                // 名字
+                ctx.font = 'bold 20px Microsoft YaHei';
+                ctx.fillStyle = '#ffd700';
+                ctx.fillText(this.isPlayer ? '玩家' : '电脑', 0, -80);
+
+                ctx.restore();
+            }
+
+            setMove(move) {
+                this.move = move;
+            }
+
+            shake(intensity = 10) {
+                this.shakeX = (Math.random() - 0.5) * intensity;
+                this.shakeY = (Math.random() - 0.5) * intensity;
+                setTimeout(() => {
+                    this.shakeX = 0;
+                    this.shakeY = 0;
+                }, 200);
+            }
+        }
+
+        // 初始化
+        function init() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // 加载最高分
+            gameState.bestScore = parseInt(localStorage.getItem('best-rps-battle') || '0');
+            document.getElementById('menuBestScore').textContent = gameState.bestScore;
+            document.getElementById('bestScoreDisplay').textContent = gameState.bestScore;
+
+            // 创建角色
+            gameState.playerChar = new Character(200, 200, true);
+            gameState.enemyChar = new Character(600, 200, false);
+
+            // 开始动画循环
+            requestAnimationFrame(gameLoop);
+
+            // 眨眼动画
+            setInterval(() => {
+                gameState.playerChar.eyeBlink = 1;
+                gameState.enemyChar.eyeBlink = 1;
+                setTimeout(() => {
+                    gameState.playerChar.eyeBlink = 0;
+                    gameState.enemyChar.eyeBlink = 0;
+                }, 150);
+            }, 3000);
+        }
+
+        // 游戏循环
+        function gameLoop() {
+            drawBackground();
+            gameState.playerChar.draw();
+            gameState.enemyChar.draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 绘制背景
+        function drawBackground() {
+            // 背景
+            ctx.fillStyle = '#161b22';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 网格效果
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+
+            // 中央分隔线
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 10]);
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // VS标志
+            ctx.font = 'bold 40px Arial';
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.2)';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('VS', canvas.width / 2, canvas.height / 2);
+        }
+
+        // 开始游戏
+        function startGame(version) {
+            gameState.version = version;
+            gameState.playerHP = 5;
+            gameState.enemyHP = 5;
+            gameState.maxHP = 5;
+            gameState.level = 1;
+            gameState.score = 0;
+            gameState.combo = 0;
+            gameState.maxCombo = 0;
+            gameState.wins = 0;
+            gameState.losses = 0;
+            gameState.draws = 0;
+            gameState.isSpecialRound = false;
+            gameState.specialMove = -1;
+
+            updateUI();
+            showScreen('gameScreen');
+        }
+
+        // 玩家出招
+        function playerMove(move) {
+            if (gameState.isAnimating) return;
+
+            // V2特殊回合检查
+            if (gameState.version === 'v2' && gameState.isSpecialRound) {
+                if (move !== gameState.specialMove) {
+                    return; // 必须出指定手势
+                }
+            }
+
+            gameState.isAnimating = true;
+            disableButtons(true);
+
+            // 电脑出招
+            let enemyMove;
+            if (gameState.version === 'v2' && gameState.isSpecialRound) {
+                enemyMove = gameState.specialMove; // 电脑也必须出指定手势
+            } else {
+                enemyMove = Math.floor(Math.random() * 3);
+            }
+
+            // 设置手势
+            gameState.playerChar.setMove(move);
+            gameState.enemyChar.setMove(enemyMove);
+
+            // VS动画
+            showVSAnimation();
+
+            // 计算胜负
+            setTimeout(() => {
+                calculateResult(move, enemyMove);
+            }, 1000);
+        }
+
+        // 显示VS动画
+        function showVSAnimation() {
+            const battleArea = document.querySelector('.battle-area');
+            const vs = document.createElement('div');
+            vs.className = 'vs-animation';
+            vs.textContent = 'VS';
+            battleArea.appendChild(vs);
+
+            setTimeout(() => vs.remove(), 1000);
+        }
+
+        // 计算结果
+        function calculateResult(playerMove, enemyMove) {
+            const result = getResult(playerMove, enemyMove);
+            
+            // 更新统计
+            if (result === 'win') {
+                gameState.wins++;
+                gameState.enemyHP--;
+                gameState.combo++;
+                gameState.score += 10 + (gameState.playerHP * 2);
+                
+                if (gameState.combo > gameState.maxCombo) {
+                    gameState.maxCombo = gameState.combo;
+                }
+
+                // V2必杀技
+                if (gameState.version === 'v2' && gameState.combo >= 3) {
+                    gameState.enemyHP--; // 额外扣1HP
+                    showSpecialAttack();
+                    gameState.combo = 0; // 重置连击
+                }
+
+                gameState.playerChar.shake();
+            } else if (result === 'lose') {
+                gameState.losses++;
+                gameState.playerHP--;
+                gameState.combo = 0;
+                gameState.enemyChar.shake();
+            } else {
+                gameState.draws++;
+            }
+
+            // 更新等级
+            gameState.level = Math.floor(gameState.wins / 3) + 1;
+
+            // 更新UI
+            updateUI();
+
+            // 检查游戏结束
+            setTimeout(() => {
+                if (gameState.playerHP <= 0 || gameState.enemyHP <= 0) {
+                    endGame();
+                } else {
+                    // 准备下一回合
+                    prepareNextRound();
+                }
+            }, 1500);
+        }
+
+        // 获取结果
+        function getResult(player, enemy) {
+            if (player === enemy) return 'draw';
+            if (
+                (player === 0 && enemy === 1) ||
+                (player === 1 && enemy === 2) ||
+                (player === 2 && enemy === 0)
+            ) {
+                return 'win';
+            }
+            return 'lose';
+        }
+
+        // 准备下一回合
+        function prepareNextRound() {
+            gameState.playerChar.setMove(-1);
+            gameState.enemyChar.setMove(-1);
+            gameState.isAnimating = false;
+            disableButtons(false);
+
+            // V2特殊回合
+            if (gameState.version === 'v2') {
+                if (Math.random() < 0.3) { // 30%概率特殊回合
+                    gameState.isSpecialRound = true;
+                    gameState.specialMove = Math.floor(Math.random() * 3);
+                    document.getElementById('specialRound').style.display = 'block';
+                    document.getElementById('specialMove').textContent = MOVES[gameState.specialMove];
+                    
+                    // 高亮指定按钮
+                    highlightSpecialButton();
+                } else {
+                    gameState.isSpecialRound = false;
+                    document.getElementById('specialRound').style.display = 'none';
+                    resetButtonHighlights();
+                }
+            }
+        }
+
+        // 高亮特殊按钮
+        function highlightSpecialButton() {
+            const buttons = ['btnRock', 'btnScissors', 'btnPaper'];
+            buttons.forEach((id, index) => {
+                const btn = document.getElementById(id);
+                if (index === gameState.specialMove) {
+                    btn.classList.add('special');
+                } else {
+                    btn.classList.remove('special');
+                }
+            });
+        }
+
+        // 重置按钮高亮
+        function resetButtonHighlights() {
+            ['btnRock', 'btnScissors', 'btnPaper'].forEach(id => {
+                document.getElementById(id).classList.remove('special');
+            });
+        }
+
+        // 显示必杀技动画
+        function showSpecialAttack() {
+            const battleArea = document.querySelector('.battle-area');
+            const special = document.createElement('div');
+            special.className = 'vs-animation';
+            special.textContent = '🔥必杀！';
+            special.style.color = '#ff6b6b';
+            battleArea.appendChild(special);
+
+            setTimeout(() => special.remove(), 1500);
+        }
+
+        // 更新UI
+        function updateUI() {
+            // HP条
+            const playerHPPercent = (gameState.playerHP / gameState.maxHP) * 100;
+            const enemyHPPercent = (gameState.enemyHP / gameState.maxHP) * 100;
+            
+            document.getElementById('playerHP').style.width = playerHPPercent + '%';
+            document.getElementById('playerHP').textContent = gameState.playerHP;
+            document.getElementById('enemyHP').style.width = enemyHPPercent + '%';
+            document.getElementById('enemyHP').textContent = gameState.enemyHP;
+
+            // 连击
+            const comboDisplay = document.getElementById('comboDisplay');
+            if (gameState.version === 'v2') {
+                if (gameState.combo > 0) {
+                    comboDisplay.innerHTML = `🔥 连击 x${gameState.combo}` + 
+                        (gameState.combo >= 2 ? ' <span class="combo-active">(即将必杀！)</span>' : '');
+                } else {
+                    comboDisplay.textContent = '';
+                }
+            }
+
+            // 分数和等级
+            document.getElementById('levelDisplay').textContent = gameState.level;
+            document.getElementById('scoreDisplay').textContent = gameState.score;
+
+            // 最高分
+            if (gameState.score > gameState.bestScore) {
+                gameState.bestScore = gameState.score;
+                localStorage.setItem('best-rps-battle', gameState.bestScore);
+                document.getElementById('bestScoreDisplay').textContent = gameState.bestScore;
+                document.getElementById('menuBestScore').textContent = gameState.bestScore;
+            }
+        }
+
+        // 禁用/启用按钮
+        function disableButtons(disabled) {
+            ['btnRock', 'btnScissors', 'btnPaper'].forEach(id => {
+                document.getElementById(id).disabled = disabled;
+            });
+        }
+
+        // 结束游戏
+        function endGame() {
+            const isWin = gameState.enemyHP <= 0;
+            const finalScore = gameState.score + (isWin ? gameState.playerHP * 10 : 0);
+
+            // 更新最高分
+            if (finalScore > gameState.bestScore) {
+                gameState.bestScore = finalScore;
+                localStorage.setItem('best-rps-battle', gameState.bestScore);
+            }
+
+            // 显示结果
+            document.getElementById('resultTitle').textContent = isWin ? '🎉 胜利！' : '😢 失败';
+            document.getElementById('resultTitle').style.color = isWin ? '#44ff44' : '#ff4444';
+            document.getElementById('resultText').textContent = isWin ? 
+                `击败电脑，剩余HP: ${gameState.playerHP}` : 
+                '很遗憾，再接再厉！';
+            
+            document.getElementById('gameStats').innerHTML = `
+                关卡: ${gameState.level}<br>
+                分数: ${gameState.score}<br>
+                最终得分: ${finalScore}<br>
+                最高分: ${gameState.bestScore}<br><br>
+                胜: ${gameState.wins} | 负: ${gameState.losses} | 平: ${gameState.draws}<br>
+                ${gameState.version === 'v2' ? `最大连击: ${gameState.maxCombo}` : ''}
+            `;
+
+            document.getElementById('gameOver').classList.add('active');
+        }
+
+        // 重新开始
+        function restartGame() {
+            document.getElementById('gameOver').classList.remove('active');
+            startGame(gameState.version);
+        }
+
+        // 返回菜单
+        function backToMenu() {
+            document.getElementById('gameOver').classList.remove('active');
+            showScreen('menuScreen');
+            gameState.playerChar.setMove(-1);
+            gameState.enemyChar.setMove(-1);
+        }
+
+        // 切换界面
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // 页面加载完成
+        window.onload = init;
+    </script>
+</body>
+</html>

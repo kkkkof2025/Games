@@ -1,0 +1,85 @@
+﻿(function bootArcade(global) {
+  const ns = global.GameArcade || {};
+  const GameRegistry = ns.GameRegistry;
+  const GameHost = ns.GameHost;
+  const createRiftV1 = ns;
+  const createRiftV2 = ns;
+
+  if (!GameRegistry || !GameHost || !VO_CREATE_V1 || !VO_CREATE_V2) {
+    throw new Error('Scripts failed to load in correct order.');
+  }
+
+  const elements = {
+    gameList: document.getElementById('game-list'),
+    gameTag: document.getElementById('active-game-tag'),
+    gameTitle: document.getElementById('active-game-title'),
+    gameDescription: document.getElementById('active-game-description'),
+    canvas: document.getElementById('game-canvas'),
+    startBtn: document.getElementById('start-btn'),
+    pauseBtn: document.getElementById('pause-btn'),
+    restartBtn: document.getElementById('restart-btn'),
+    scoreValue: document.getElementById('score-value'),
+    livesValue: document.getElementById('lives-value'),
+    levelValue: document.getElementById('level-value'),
+    stateValue: document.getElementById('state-value'),
+    statusText: document.getElementById('status-text'),
+    instructionText: document.getElementById('instruction-text')
+  };
+
+  const registry = new GameRegistry();
+  registry
+    .register({
+      id: 'rift-jump-v1',
+      name: '裂隙跳跃 V1：经典模式',
+      description: '跳跃穿越空间裂隙，收集能量球！',
+      instructions: '空格/点击跳跃，穿过裂隙收集能量，躲避障碍。',
+      create: function create() { return VO_CREATE_V1(); }
+    })
+    .register({
+      id: 'rift-jump-v2',
+      name: '裂隙跳跃 V2：加速模式',
+      description: '速度越来越快，极限反应挑战！',
+      instructions: '游戏速度持续加快，考验你的反应极限。',
+      create: function create() { return VO_CREATE_V2(); }
+    });
+
+  const host = new GameHost(elements);
+  renderGameList();
+  loadGame('rift-jump-v1');
+
+  function renderGameList() {
+    const games = registry.list();
+    if (games.length === 0) { elements.gameList.innerHTML = '<p>没有可用的游戏。</p>'; return; }
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < games.length; i += 1) {
+      const game = games[i];
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'game-card';
+      button.dataset.gameId = game.id;
+      button.setAttribute('role', 'listitem');
+      button.innerHTML = '<div class="game-name">' + escapeHtml(game.name) + '</div>' +
+        '<p class="game-meta">' + escapeHtml(game.description || '暂无描述。') + '</p>';
+      button.addEventListener('click', function onClick() { loadGame(game.id); });
+      fragment.appendChild(button);
+    }
+    elements.gameList.innerHTML = '';
+    elements.gameList.appendChild(fragment);
+  }
+
+  function loadGame(gameId) {
+    const gameDefinition = registry.get(gameId);
+    if (!gameDefinition) return;
+    host.load(gameDefinition);
+    markActiveCard(gameId);
+  }
+
+  function markActiveCard(activeId) {
+    const cards = elements.gameList.querySelectorAll('.game-card');
+    cards.forEach(function each(card) { card.classList.toggle('is-active', card.dataset.gameId === activeId); });
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+})(window);

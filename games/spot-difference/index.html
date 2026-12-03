@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>找不同</title>
+  <style>
+    :root { --bg: #1a1a2e; --panel: #16213e; --accent: #e94560; --text: #eee; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      font-family: system-ui, "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+    }
+    h1 { font-size: 24px; margin: 8px 0; }
+    .top-row {
+      display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center;
+    }
+    .version-select { display: flex; gap: 6px; }
+    .version-select button {
+      padding: 6px 14px; border: none; border-radius: 6px;
+      background: var(--panel); color: var(--text); cursor: pointer; font-size: 13px;
+    }
+    .version-select button.active { background: var(--accent); }
+    .info { font-size: 16px; color: #aaa; }
+    .info span { color: var(--accent); font-weight: 700; }
+    .game-area {
+      position: relative;
+      margin: 12px 0;
+      background: #0a0a1a;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      max-width: 100%;
+      image-rendering: pixelated;
+    }
+    .hint { font-size: 13px; color: #666; margin: 8px 0; text-align: center; }
+    .win-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      display: none; align-items: center; justify-content: center;
+      flex-direction: column; gap: 16px; z-index: 100;
+    }
+    .win-overlay.show { display: flex; }
+    .win-overlay h2 { font-size: 32px; color: #4ade80; }
+    .win-overlay p { color: #aaa; font-size: 16px; }
+    .controls { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; justify-content: center; }
+    button {
+      padding: 10px 20px; border: none; border-radius: 8px;
+      background: var(--accent); color: #fff; font-size: 14px; cursor: pointer;
+    }
+    button.secondary { background: var(--panel); }
+  </style>
+</head>
+<body>
+  <h1>🔍 找不同</h1>
+  <div class="top-row">
+    <div class="version-select">
+      <button class="active" data-v="1">V1 简单 (5处)</button>
+      <button data-v="2">V2 困难 (8处)</button>
+    </div>
+    <div class="info">找到: <span id="found">0</span> / <span id="total">5</span></div>
+  </div>
+  <div class="game-area">
+    <canvas id="canvas" width="640" height="360"></canvas>
+  </div>
+  <div class="controls">
+    <button onclick="newGame()">🔄 新游戏</button>
+    <button class="secondary" onclick="showHint()">💡 提示</button>
+  </div>
+  <div class="hint">点击图片中不同的地方 | 找到全部即可过关</div>
+  <div class="win-overlay" id="winOverlay">
+    <h2>🎉 全部找到!</h2>
+    <p id="winInfo"></p>
+    <button onclick="document.getElementById('winOverlay').classList.remove('show'); newGame()">再来一局</button>
+  </div>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let version = 1;
+let totalDiffs = 5;
+let diffs = [];
+let found = [];
+let shapes = [];
+let hintCooldown = 0;
+
+const COLORS = ['#e94560','#0f3460','#533483','#16213e','#e94560','#0白玉','#1a1a2e','#0f3460'];
+const SHAPE_TYPES = ['circle','rect','triangle','star','diamond','cross'];
+
+function init() {
+  document.querySelectorAll('.version-select button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      version = parseInt(btn.dataset.v);
+      totalDiffs = version === 1 ? 5 : 8;
+      document.querySelectorAll('.version-select button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('total').textContent = totalDiffs;
+      newGame();
+    });
+  });
+  canvas.addEventListener('click', handleClick);
+  newGame();
+}
+
+function newGame() {
+  found = 0;
+  hintCooldown = 0;
+  document.getElementById('found').textContent = found;
+  generateScene();
+  render();
+}
+
+function generateScene() {
+  shapes = [];
+  diffs = [];
+  const w = canvas.width, h = canvas.height;
+  const numBase = 30 + Math.floor(Math.random() * 20);
+  for (let i = 0; i < numBase; i++) {
+    shapes.push(createShape(w, h, false));
+  }
+  const diffCount = totalDiffs;
+  for (let i = 0; i < diffCount; i++) {
+    const s = createShape(w, h, true);
+    shapes.push(s);
+    diffs.push({ x: s.x, y: s.y, r: s.r, found: false, id: i });
+  }
+  for (let i = 0; i < numBase; i++) {
+    shapes.push(createShape(w, h, false));
+  }
+}
+
+function createShape(w, h, forDiff) {
+  const r = 10 + Math.floor(Math.random() * 30);
+  const x = r + Math.floor(Math.random() * (w - 2 * r));
+  const y = r + Math.floor(Math.random() * (h - 2 * r));
+  const type = SHAPE_TYPES[Math.floor(Math.random() * SHAPE_TYPES.length)];
+  const color = COLORS[Math.floor(Math.random() * (COLORS.length - 1))];
+  const size = r * 2;
+  return { x, y, r, type, color, size, forDiff, offset: forDiff ? (Math.random() > 0.5 ? 1 : -1) : 0 };
+}
+
+function render() {
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  shapes.forEach(s => {
+    if (s.forDiff && !s.found) {
+      ctx.globalAlpha = 0.15;
+      ctx.fillStyle = '#e94560';
+      ctx.beginPath();
+      ctx.arc(s.x + s.offset * 3, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    drawShape(s, s.forDiff ? s.offset * 3 : 0);
+  });
+  if (hintCooldown > 0) {
+    diffs.filter(d => !d.found).forEach(d => {
+      ctx.strokeStyle = '#ffff00';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r + 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    });
+  }
+}
+
+function drawShape(s, ox = 0) {
+  ctx.fillStyle = s.color;
+  ctx.beginPath();
+  if (s.type === 'circle') {
+    ctx.arc(s.x + ox, s.y, s.r, 0, Math.PI * 2);
+  } else if (s.type === 'rect') {
+    ctx.fillRect(s.x - s.r + ox, s.y - s.r, s.r * 2, s.r * 2);
+  } else if (s.type === 'triangle') {
+    ctx.moveTo(s.x + ox, s.y - s.r);
+    ctx.lineTo(s.x + s.r + ox, s.y + s.r);
+    ctx.lineTo(s.x - s.r + ox, s.y + s.r);
+    ctx.closePath();
+  } else if (s.type === 'star') {
+    for (let i = 0; i < 5; i++) {
+      const angle = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+      const px = s.x + s.r * Math.cos(angle) + ox;
+      const py = s.y + s.r * Math.sin(angle);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  } else if (s.type === 'diamond') {
+    ctx.moveTo(s.x + ox, s.y - s.r);
+    ctx.lineTo(s.x + s.r + ox, s.y);
+    ctx.lineTo(s.x + ox, s.y + s.r);
+    ctx.lineTo(s.x - s.r + ox, s.y);
+    ctx.closePath();
+  } else if (s.type === 'cross') {
+    ctx.fillRect(s.x - s.r/3 + ox, s.y - s.r, s.r*2/3, s.r * 2);
+    ctx.fillRect(s.x - s.r + ox, s.y - s.r/3, s.r * 2, s.r*2/3);
+  }
+  ctx.fill();
+}
+
+function handleClick(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top) * scaleY;
+  for (const d of diffs) {
+    if (!d.found) {
+      const dist = Math.sqrt((mx - d.x) ** 2 + (my - d.y) ** 2);
+      if (dist <= d.r + 10) {
+        d.found = true;
+        found++;
+        document.getElementById('found').textContent = found;
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r + 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(d.x - 8, d.y);
+        ctx.lineTo(d.x - 2, d.y + 6);
+        ctx.lineTo(d.x + 10, d.y - 6);
+        ctx.stroke();
+        if (found === totalDiffs) {
+          setTimeout(() => {
+            const bestKey = `best-spot-v${version}`;
+            const best = parseInt(localStorage.getItem(bestKey) || '999');
+            const time = Date.now() - startTime;
+            if (time < best) localStorage.setItem(bestKey, time);
+            document.getElementById('winInfo').textContent = `用时: ${(time/1000).toFixed(1)}秒`;
+            document.getElementById('winOverlay').classList.add('show');
+          }, 500);
+        }
+        return;
+      }
+    }
+  }
+}
+
+let startTime = Date.now();
+
+function showHint() {
+  const unfound = diffs.filter(d => !d.found);
+  if (!unfound.length) return;
+  hintCooldown = 3;
+  let count = 0;
+  const interval = setInterval(() => {
+    hintCooldown--;
+    render();
+    count++;
+    if (count >= 3) clearInterval(interval);
+  }, 1000);
+  render();
+}
+
+init();
+newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>时间分裂系列</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #0a1a2a 0%, #1a2a3a 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; color: #fff; }
+    .header { padding: 15px; text-align: center; width: 100%; background: rgba(0,0,0,0.5); }
+    .header h1 { font-size: 24px; margin-bottom: 5px; }
+    .game-info { display: flex; gap: 25px; padding: 10px; font-size: 16px; }
+    .version-tabs { display: flex; gap: 10px; margin: 10px 0; }
+    .version-tab { padding: 8px 20px; background: rgba(255,255,255,0.1); border: none; border-radius: 20px; color: #fff; cursor: pointer; }
+    .version-tab.active { background: #44ffaa; color: #000; }
+    .game-container { margin: 10px; }
+    canvas { border-radius: 10px; box-shadow: 0 0 30px rgba(68,255,170,0.3); }
+    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 36px; margin-bottom: 20px; }
+    .overlay p { font-size: 18px; margin: 10px; text-align: center; max-width: 400px; }
+    .btn { padding: 15px 50px; font-size: 20px; background: linear-gradient(135deg, #44ffaa, #22cc88); border: none; border-radius: 25px; color: #000; cursor: pointer; margin: 15px; font-weight: bold; }
+    .btn:hover { transform: scale(1.05); }
+    .instructions { background: rgba(0,0,0,0.4); padding: 10px 20px; border-radius: 10px; margin-top: 10px; font-size: 13px; color: #aaa; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>⏳ 时间分裂系列</h1>
+    <div class="game-info">
+      <span>关卡: <span id="level">1</span></span>
+      <span>时间: <span id="time">0</span>s</span>
+      <span>最高关: <span id="best">0</span></span>
+    </div>
+    <div class="version-tabs">
+      <button class="version-tab active" data-v="1">V1 时间倒流</button>
+      <button class="version-tab" data-v="2">V2 分身协作</button>
+    </div>
+  </div>
+  <div class="game-container">
+    <canvas id="gameCanvas" width="500" height="400"></canvas>
+  </div>
+  <div class="overlay" id="overlay">
+    <h2>⏳ 时间分裂</h2>
+    <p>V1: 按R倒转时间重来<br>V2: 创造分身一起行动</p>
+    <button class="btn" id="startBtn">开始游戏</button>
+  </div>
+  <div class="instructions">🎯 方向键移动 | R倒流时间(V1)/创造分身(V2) | 到达绿色出口</div>
+  <script>
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
+let version=1,gameRunning=false,level=1,time=0,bestLevel=parseInt(localStorage.getItem('best-time-split')||'0');
+document.getElementById('best').textContent=bestLevel;
+const TILE=40,ROWS=10,COLS=12;
+let player={x:1,y:1},exit={x:10,y:8},walls=[],history=[],clones=[];
+const levels=[{walls:[[3,2],[3,3],[3,4],[6,5],[6,6],[6,7],[2,7],[3,7]],exit:[10,8]},{walls:[[2,2],[2,3],[4,4],[5,4],[7,2],[7,3],[7,4],[5,7],[6,7]],exit:[10,5]},{walls:[[3,1],[3,2],[3,3],[5,5],[5,6],[5,7],[8,3],[8,4],[8,5]],exit:[10,3]}];
+function initLevel(){const lvl=levels[(level-1)%levels.length];walls=lvl.walls.map(w=>({x:w[0],y:w[1]}));exit={x:lvl.exit[0],y:lvl.exit[1]};player={x:1,y:1};history=[];clones=[];time=0;document.getElementById('time').textContent=time;}
+function drawMaze(){ctx.fillStyle='#0a1a2a';ctx.fillRect(0,0,canvas.width,canvas.height);for(let r=0;r<ROWS;r++){for(let c=0;c<COLS;c++){ctx.strokeStyle='rgba(68,255,170,0.1)';ctx.strokeRect(c*TILE,r*TILE,TILE,TILE);}}walls.forEach(w=>{ctx.fillStyle='#2a4a5a';ctx.fillRect(w.x*TILE+2,w.y*TILE+2,TILE-4,TILE-4);});ctx.fillStyle='#44ff88';ctx.fillRect(exit.x*TILE+5,exit.y*TILE+5,TILE-10,TILE-10);ctx.font='18px Arial';ctx.textAlign='center';ctx.fillText('🚪',exit.x*TILE+TILE/2,exit.y*TILE+TILE/2+6);}
+function drawClones(){clones.forEach((clone,ci)=>{const alpha=0.4+ci*0.1;ctx.fillStyle=`rgba(100,200,255,${alpha})`;ctx.beginPath();ctx.arc(clone.x*TILE+TILE/2,clone.y*TILE+TILE/2,15,0,Math.PI*2);ctx.fill();});}
+function drawPlayer(){ctx.fillStyle='#44ffaa';ctx.beginPath();ctx.arc(player.x*TILE+TILE/2,player.y*TILE+TILE/2,15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#000';ctx.font='16px Arial';ctx.textAlign='center';ctx.fillText('😊',player.x*TILE+TILE/2,player.y*TILE+TILE/2+6);}
+function movePlayer(dx,dy){if(!gameRunning)return;const newX=player.x+dx,newY=player.y+dy;if(newX<0||newX>=COLS||newY<0||newY>=ROWS)return;if(walls.some(w=>w.x===newX&&w.y===newY))return;history.push({x:player.x,y:player.y});player.x=newX;player.y=newY;time++;document.getElementById('time').textContent=time;if(version===2){clones.forEach(c=>{if(c.moves[c.moveIndex]){const nm=c.moves[c.moveIndex];c.x=nm.x;c.y=nm.y;c.moveIndex++;}});clones.forEach(c=>{if(c.x===player.x&&c.y===player.y){levelComplete();return;}});}if(player.x===exit.x&&player.y===exit.y)levelComplete();}
+function rewindTime(){if(version===1&&history.length>0){const prev=history.pop();player.x=prev.x;player.y=prev.y;time--;document.getElementById('time').textContent=time;}else if(version===2&&history.length>0){clones.push({x:1,y:1,moves:[...history],moveIndex:0});history=[];player={x:1,y:1};time=0;document.getElementById('time').textContent=time;}}
+function levelComplete(){if(level>bestLevel){bestLevel=level;localStorage.setItem('best-time-split',bestLevel);document.getElementById('best').textContent=bestLevel;}level++;document.getElementById('level').textContent=level;initLevel();}
+function resetGame(){initLevel();}
+function gameLoop(){drawMaze();drawClones();drawPlayer();requestAnimationFrame(gameLoop);}
+document.addEventListener('keydown',(e)=>{if(e.code==='ArrowUp'||e.code==='KeyW')movePlayer(0,-1);if(e.code==='ArrowDown'||e.code==='KeyS')movePlayer(0,1);if(e.code==='ArrowLeft'||e.code==='KeyA')movePlayer(-1,0);if(e.code==='ArrowRight'||e.code==='KeyD')movePlayer(1,0);if(e.code==='KeyR')rewindTime();});
+document.querySelectorAll('.version-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.version-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');version=parseInt(t.dataset.v);resetGame();});});
+document.getElementById('startBtn').addEventListener('click',()=>{gameRunning=true;resetGame();document.getElementById('overlay').classList.add('hidden');});
+initLevel();gameLoop();
+  </script>
+</body>
+</html>

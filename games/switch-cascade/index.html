@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>开关瀑布 - Switch Cascade</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="startScreen">
+  <h1>⚡ 开关瀑布 Switch Cascade</h1>
+  <p class="subtitle">连锁触发电路开关，策略解密</p>
+  <div class="mode-select">
+    <h2>选择模式</h2>
+    <button class="mode-btn" onclick="startGame(1)">🔌 V1 连锁模式</button>
+    <button class="mode-btn" onclick="startGame(2)">⚙️ V2 级联模式</button>
+  </div>
+  <div class="controls">
+    <h3>操作说明</h3>
+    <p>点击电路节点 触发开关 | 目标是点亮全部灯泡</p>
+  </div>
+  <div class="best-score" id="bestDisplay">最高分: 0</div>
+</div>
+
+<div id="gameScreen" style="display:none;">
+  <div id="hud">
+    <span>分数: <b id="scoreDisplay">0</b></span>
+    <span>模式: <b id="modeDisplay">连锁</b></span>
+    <span>关卡: <b id="levelDisplay">1</b></span>
+    <span>最高分: <b id="topDisplay">0</b></span>
+  </div>
+  <canvas id="gameCanvas" width="480" height="640"></canvas>
+  <div id="overlay" style="display:none;"></div>
+  <div id="controlsHint">点击节点触发 | R 重置 | ESC 暂停</div>
+</div>
+
+<div id="endScreen" style="display:none;">
+  <h1 id="endTitle">游戏结束</h1>
+  <p>最终得分: <b id="finalScore">0</b></p>
+  <p>最高分: <b id="finalBest">0</b></p>
+  <button onclick="backToMenu()">返回主菜单</button>
+</div>
+
+<script src="js/game.js"></script>
+</body>
+</html>

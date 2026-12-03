@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>声波弹球</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;color:#3cd0ff;font-family:'Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow:hidden}
+h1{font-size:1.3rem;margin:8px 0 4px;text-shadow:0 0 15px #3cd0ff88}
+.sub{font-size:.75rem;color:#3cd0ff66;margin-bottom:6px}
+.btn-row{display:flex;gap:6px;margin-bottom:6px}
+button{background:#0a0a1a;border:1px solid #3cd0ff44;color:#3cd0ff;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:.78rem;transition:all .2s;font-family:inherit}
+button:hover{background:#3cd0ff22}
+button.active{background:#3cd0ff33;border-color:#3cd0ff}
+button:disabled{opacity:.4;cursor:default}
+.info-bar{display:flex;gap:14px;font-size:.78rem;color:#3cd0ff66;margin-bottom:6px}
+.info-bar b{color:#3cd0ff}
+canvas{border:2px solid #3cd0ff33;border-radius:8px;max-width:100%;touch-action:none}
+.msg{height:22px;font-size:.78rem;color:#3cd0ff;margin-top:4px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🔊 声波弹球</h1>
+<div class="sub">用声波脉冲推动球体，清除所有方块！</div>
+<div class="btn-row">
+<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
+<button id="bv2" onclick="setVer(2)">V2 多波</button>
+<button onclick="startGame()">▶ 开始</button>
+</div>
+<div class="info-bar">
+<span>关卡 <b id="lvl">1</b></span>
+<span>连击 <b id="combo">0</b></span>
+<span>最高 <b id="bst">-</b></span>
+</div>
+<canvas id="c"></canvas>
+<div class="msg" id="msg">点击发射声波，推动球体撞击方块</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const BK='best-sound-ball';
+let W,H,ver=1,level=1,combo=0,blocks=[],balls=[],pulses=[];
+let score=0,running=false,animId=null,aiming=false,aimAngle=0;
+
+function setVer(v){
+  ver=v;document.querySelectorAll('#bv1,#bv2').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bv'+v).classList.add('active');resetState();
+}
+function resetState(){
+  if(animId)cancelAnimationFrame(animId);animId=null;
+  let s=Math.min(window.innerWidth-20,420);W=c.width=s;H=c.height=s*1.3;
+  blocks=[];balls=[];pulses=[];running=false;combo=0;
+  level=1;score=0;
+  document.getElementById('lvl').textContent=level;
+  document.getElementById('combo').textContent=combo;
+  document.getElementById('sc').textContent='0';
+  generateLevel();
+  draw();
+}
+function generateLevel(){
+  blocks=[];
+  let cols=6,rows=Math.min(3+level,7);
+  let bw=W/cols, bh=18;
+  for(let r=1;r<rows;r++){
+    for(let col=0;col<cols;col++){
+      if(Math.random()<0.7){
+        let hp=1+Math.floor(Math.random()*level);
+        blocks.push({x:col*bw+2,y:r*bh+30,w:bw-4,h:bh-2,hp,maxHp:hp});
+      }
+    }
+  }
+}
+function startGame(){
+  resetState();running=true;
+  // start with one ball
+  balls=[{x:W/2,y:H-40,vx:0,vy:0,alive:true}];
+  document.getElementById('msg').textContent='点击发射声波推动球体';
+  animate();
+}
+function shootPulse(){
+  if(!running)return;
+  let angle=aiming?aimAngle:Math.PI*1.5;
+  pulses.push({x:W/2,y:H-30,vx:Math.cos(angle)*8,vy:Math.sin(angle)*8,r:8,life:60});
+  // also push balls
+  for(let b of balls){
+    if(!b.alive)continue;
+    let dx=b.x-W/2,dy=b.y-(H-30),dist=Math.hypot(dx,dy);
+    if(dist<200){
+      let f=3*(1-dist/200);
+      b.vx+=dx/dist*f;b.vy+=dy/dist*f;
+    }
+  }
+}
+c.addEventListener('mousemove',e=>{
+  let r=c.getBoundingClientRect();
+  let mx=(e.clientX-r.left)*(W/r.width);
+  aimAngle=Math.atan2(-(H-30-(e.clientY-r.top)*(H/r.height)),W/2-mx);
+  aiming=true;
+});
+c.addEventListener('click',e=>{shootPulse();});
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();shootPulse();}});
+
+function animate(){
+  if(!running)return;
+  // update balls
+  for(let b of balls){
+    if(!b.alive)continue;
+    b.x+=b.vx;b.y+=b.vy;b.vx*=0.99;b.vy*=0.99;
+    // wall bounce
+    if(b.x<12){b.x=12;b.vx=Math.abs(b.vx);}
+    if(b.x>W-12){b.x=W-12;b.vx=-Math.abs(b.vx);}
+    if(b.y<12){b.y=12;b.vy=Math.abs(b.vy);}
+    if(b.y>H-12){b.alive=false;continue;}
+    // block collision
+    for(let bl of blocks){
+      if(rectHit(b.x-8,b.y-8,16,16,bl.x,bl.y,bl.w,bl.h)){
+        bl.hp--;
+        b.vx*=-1;b.vy*=-1;
+        if(bl.hp<=0){
+          score+=10;combo++;
+          document.getElementById('sc').textContent=score;
+          document.getElementById('combo').textContent=combo;
+        }
+        break;
+      }
+    }
+  }
+  // update pulses
+  for(let p of pulses){
+    p.x+=p.vx;p.y+=p.vy;p.life--;
+    // bounce
+    if(p.x<8||p.x>W-8)p.vx*=-1;
+    if(p.y<8||p.y>H-8)p.vy*=-1;
+    // push blocks slightly
+    for(let bl of blocks){
+      let dx=bl.x+bl.w/2-p.x,dy=bl.y+bl.h/2-p.y,dist=Math.hypot(dx,dy);
+      if(dist<bl.w&&p.life>0){
+        p.vx*=-1;p.vy*=-1;
+        bl.hp--;
+        if(bl.hp<=0){score+=10;document.getElementById('sc').textContent=score;}
+      }
+    }
+  }
+  pulses=pulses.filter(p=>p.life>0);
+  // check level clear
+  let remaining=blocks.filter(b=>b.hp>0);
+  if(remaining.length===0){
+    level++;score+=50*combo;combo=0;
+    document.getElementById('lvl').textContent=level;
+    document.getElementById('sc').textContent=score;
+    generateLevel();
+    // add new ball
+    balls.push({x:W/2,y:H-60,vx:(Math.random()-0.5)*3,vy:-3,alive:true});
+  }
+  // spawn new ball if none alive
+  if(balls.filter(b=>b.alive).length===0){
+    balls.push({x:W/2,y:H-60,vx:(Math.random()-0.5)*3,vy:-3,alive:true});
+    combo=0;document.getElementById('combo').textContent=combo;
+  }
+  draw();
+  animId=requestAnimationFrame(animate);
+}
+function rectHit(x1,y1,w1,h1,x2,y2,w2,h2){
+  return x1<x2+w2&&x1+w1>x2&&y1<y2+h2&&y1+h1>y2;
+}
+function draw(){
+  ctx.fillStyle='#0a0a1a';ctx.fillRect(0,0,W,H);
+  // grid
+  ctx.strokeStyle='#3cd0ff11';ctx.lineWidth=0.5;
+  for(let i=0;i<W;i+=30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();}
+  for(let i=0;i<H;i+=30){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}
+  // blocks
+  for(let bl of blocks){
+    let ratio=bl.hp/bl.maxHp;
+    ctx.fillStyle=`rgba(60,208,255,${0.3+ratio*0.7})`;
+    ctx.shadowColor='#3cd0ff';ctx.shadowBlur=bl.hp>1?6:0;
+    ctx.fillRect(bl.x,bl.y,bl.w,bl.h);ctx.shadowBlur=0;
+    ctx.strokeStyle='#3cd0ff88';ctx.lineWidth=1;ctx.strokeRect(bl.x,bl.y,bl.w,bl.h);
+    if(bl.maxHp>1){
+      ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(bl.hp,bl.x+bl.w/2,bl.y+bl.h/2);
+    }
+  }
+  // pulses
+  for(let p of pulses){
+    let alpha=p.life/60;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r*(1+alpha),0,Math.PI*2);
+    ctx.fillStyle=`rgba(60,208,255,${alpha*0.5})`;ctx.fill();
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle='#3cd0ff';ctx.fill();
+  }
+  // balls
+  for(let b of balls){
+    if(!b.alive)continue;
+    ctx.beginPath();ctx.arc(b.x,b.y,8,0,Math.PI*2);
+    ctx.fillStyle='#3cd0ff';ctx.shadowColor='#3cd0ff';ctx.shadowBlur=10;ctx.fill();ctx.shadowBlur=0;
+  }
+  // shooter
+  ctx.beginPath();ctx.arc(W/2,H-30,15,0,Math.PI*2);
+  ctx.fillStyle='#3cd0ff33';ctx.fill();
+  ctx.strokeStyle='#3cd0ff';ctx.lineWidth=2;ctx.stroke();
+  // aim line
+  if(aiming&&running){
+    ctx.beginPath();ctx.moveTo(W/2,H-30);
+    ctx.lineTo(W/2+Math.cos(aimAngle)*60,H-30+Math.sin(aimAngle)*60);
+    ctx.strokeStyle='#3cd0ff66';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
+  }
+}
+document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';
+resetState();
+</script>
+</body>
+</html>

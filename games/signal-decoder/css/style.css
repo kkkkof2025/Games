@@ -1,0 +1,17 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0a1a1a; color: #fff; font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
+#startScreen, #gameScreen, #endScreen { width: 100%; max-width: 520px; text-align: center; padding: 20px; }
+h1 { color: #00ffaa; font-size: 2em; margin-bottom: 10px; text-shadow: 0 0 10px #00ffaa; }
+.subtitle { color: #888; margin-bottom: 20px; }
+.mode-select h2 { color: #aaa; margin: 15px 0 10px; }
+.mode-btn { display: block; width: 100%; padding: 12px; margin: 8px 0; font-size: 1.1em; background: #1a2a2a; color: #fff; border: 2px solid #00ffaa; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+.mode-btn:hover { background: #00ffaa; color: #000; }
+.controls { margin-top: 20px; color: #666; font-size: 0.9em; }
+.best-score { margin-top: 20px; color: #FFD700; font-size: 1.1em; }
+#hud { display: flex; justify-content: space-between; background: #1a2a2a; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 0.9em; }
+#hud b { color: #00ffaa; }
+#gameCanvas { border: 2px solid #00ffaa; border-radius: 8px; display: block; margin: 0 auto; max-width: 100%; cursor: crosshair; }
+#controlsHint { color: #555; font-size: 0.85em; margin-top: 8px; }
+#endScreen h1 { color: #ff4444; }
+#endScreen p { font-size: 1.2em; margin: 10px 0; }
+#endScreen button { padding: 12px 30px; font-size: 1.1em; background: #00ffaa; color: #000; border: none; border-radius: 8px; cursor: pointer; margin-top: 20px; }
