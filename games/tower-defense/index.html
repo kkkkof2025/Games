@@ -1,92 +1,24 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>塔防系列</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #1a2a1a 0%, #0a1a0a 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; color: #fff; }
-    .header { padding: 15px; text-align: center; width: 100%; background: rgba(0,0,0,0.5); }
-    .header h1 { font-size: 24px; margin-bottom: 5px; }
-    .game-info { display: flex; gap: 25px; padding: 10px; font-size: 16px; }
-    .version-tabs { display: flex; gap: 10px; margin: 10px 0; }
-    .version-tab { padding: 8px 20px; background: rgba(255,255,255,0.1); border: none; border-radius: 20px; color: #fff; cursor: pointer; }
-    .version-tab.active { background: #44aa44; color: #000; }
-    .game-container { margin: 10px; }
-    canvas { border-radius: 10px; box-shadow: 0 0 30px rgba(68,170,68,0.3); cursor: crosshair; }
-    .tower-panel { display: flex; gap: 10px; margin: 10px; flex-wrap: wrap; justify-content: center; }
-    .tower-btn { padding: 10px 15px; background: rgba(255,255,255,0.1); border: 2px solid #444; border-radius: 10px; color: #fff; cursor: pointer; font-size: 14px; }
-    .tower-btn:hover { border-color: #4a4; background: rgba(68,170,68,0.3); }
-    .tower-btn.selected { border-color: #4a4; background: rgba(68,170,68,0.5); }
-    .tower-btn .price { color: #ffcc00; font-size: 12px; }
-    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
-    .overlay.hidden { display: none; }
-    .overlay h2 { font-size: 36px; margin-bottom: 20px; }
-    .overlay p { font-size: 18px; margin: 10px; }
-    .btn { padding: 15px 50px; font-size: 20px; background: linear-gradient(135deg, #44aa44, #228822); border: none; border-radius: 25px; color: #fff; cursor: pointer; margin: 15px; }
-    .btn:hover { transform: scale(1.05); }
-    .instructions { background: rgba(0,0,0,0.4); padding: 10px 20px; border-radius: 10px; margin-top: 10px; font-size: 13px; color: #aaa; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>🏰 塔防系列</h1>
-    <div class="game-info">
-      <span>💰 金币: <span id="gold">100</span></span>
-      <span>❤️ 生命: <span id="lives">20</span></span>
-      <span>🌊 波次: <span id="wave">1</span></span>
-      <span>🏆 最高分: <span id="best">0</span></span>
-    </div>
-    <div class="version-tabs">
-      <button class="version-tab active" data-v="1">V1 经典模式</button>
-      <button class="version-tab" data-v="2">V2 无尽模式</button>
-    </div>
-  </div>
-  <div class="tower-panel" id="towerPanel">
-    <button class="tower-btn" data-tower="arrow">🏹 箭塔 <span class="price">50金</span></button>
-    <button class="tower-btn" data-tower="cannon">💣 炮塔 <span class="price">100金</span></button>
-    <button class="tower-btn" data-tower="magic">✨ 魔法塔 <span class="price">150金</span></button>
-    <button class="tower-btn" data-tower="ice">❄️ 冰冻塔 <span class="price">120金</span></button>
-  </div>
-  <div class="game-container">
-    <canvas id="gameCanvas" width="700" height="450"></canvas>
-  </div>
-  <div class="overlay" id="overlay">
-    <h2>🏰 塔防大战</h2>
-    <p>选择塔类型，点击地图放置</p>
-    <p>阻止敌人到达终点！</p>
-    <button class="btn" id="startBtn">开始战斗</button>
-  </div>
-  <div class="instructions">🎯 点击选择塔 → 点击地图放置 | 右键取消 | 空格下一波 | R重开</div>
-  <script>
-const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
-let version=1,gameRunning=false,gold=100,lives=20,wave=1,score=0,selectedTower=null,bestScore=parseInt(localStorage.getItem('best-tower-defense')||'0');
-document.getElementById('best').textContent=bestScore;
-const TOWER_TYPES={arrow:{name:'箭塔',cost:50,damage:15,range:100,fireRate:30,color:'#44ff44',emoji:'🏹'},cannon:{name:'炮塔',cost:100,damage:40,range:80,fireRate:60,color:'#ff8844',emoji:'💣',splash:true},magic:{name:'魔法塔',cost:150,damage:25,range:120,fireRate:40,color:'#aa44ff',emoji:'✨'},ice:{name:'冰冻塔',cost:120,damage:10,range:90,fireRate:50,color:'#44ddff',emoji:'❄️',slow:true}};
-const PATH=[{x:0,y:200},{x:150,y:200},{x:150,y:100},{x:350,y:100},{x:350,y:300},{x:550,y:300},{x:550,y:150},{x:700,y:150}];
-let towers=[],enemies=[],projectiles=[],enemiesSpawned=0,enemiesInWave=0,waveInProgress=false,spawnTimer=0;
-document.querySelectorAll('.version-tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.version-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');version=parseInt(t.dataset.v);resetGame();});});
-document.querySelectorAll('.tower-btn').forEach(b=>{b.addEventListener('click',()=>{document.querySelectorAll('.tower-btn').forEach(x=>x.classList.remove('selected'));const type=b.dataset.tower;if(gold>=TOWER_TYPES[type].cost){b.classList.add('selected');selectedTower=type;}});});
-function drawPath(){ctx.strokeStyle='#3a5a3a';ctx.lineWidth=40;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(PATH[0].x,PATH[0].y);PATH.forEach(p=>ctx.lineTo(p.x,p.y));ctx.stroke();ctx.strokeStyle='#2a4a2a';ctx.lineWidth=36;ctx.beginPath();ctx.moveTo(PATH[0].x,PATH[0].y);PATH.forEach(p=>ctx.lineTo(p.x,p.y));ctx.stroke();}
-function drawTowers(){towers.forEach(t=>{const type=TOWER_TYPES[t.type];ctx.beginPath();ctx.arc(t.x,t.y,type.range,0,Math.PI*2);ctx.fillStyle='rgba(100,200,100,0.1)';ctx.fill();ctx.fillStyle=type.color;ctx.beginPath();ctx.arc(t.x,t.y,18,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.font='16px Arial';ctx.textAlign='center';ctx.fillText(type.emoji,t.x,t.y+5);});}
-function getPositionOnPath(progress){let totalDist=0,segments=[];for(let i=1;i<PATH.length;i++){const dx=PATH[i].x-PATH[i-1].x,dy=PATH[i].y-PATH[i-1].y,dist=Math.sqrt(dx*dx+dy*dy);segments.push({dist,p1:PATH[i-1],p2:PATH[i]});totalDist+=dist;}const targetDist=progress*totalDist;let accDist=0;for(let seg of segments){if(accDist+seg.dist>=targetDist){const t=(targetDist-accDist)/seg.dist;return{x:seg.p1.x+(seg.p2.x-seg.p1.x)*t,y:seg.p1.y+(seg.p2.y-seg.p1.y)*t};}accDist+=seg.dist;}return PATH[PATH.length-1];}
-function drawEnemies(){enemies.forEach(e=>{const pos=getPositionOnPath(e.progress);e.x=pos.x;e.y=pos.y;ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(e.x,e.y,e.size,0,Math.PI*2);ctx.fill();const hpRatio=e.hp/e.maxHp;ctx.fillStyle='#333';ctx.fillRect(e.x-15,e.y-e.size-8,30,5);ctx.fillStyle=hpRatio>0.5?'#44ff44':hpRatio>0.25?'#ffaa44':'#ff4444';ctx.fillRect(e.x-15,e.y-e.size-8,30*hpRatio,5);});}
-function drawProjectiles(){projectiles.forEach(p=>{ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();});}
-function spawnEnemy(){const types=[{hp:50+wave*10,speed:0.001,size:10,color:'#ff6666',reward:10},{hp:100+wave*20,speed:0.0007,size:15,color:'#66ff66',reward:20},{hp:30+wave*5,speed:0.002,size:8,color:'#6666ff',reward:15}];const type=types[Math.floor(Math.random()*types.length)];enemies.push({progress:0,hp:type.hp,maxHp:type.hp,speed:type.speed*(version===2?1+wave*0.05:1),size:type.size,color:type.color,reward:type.reward,slowTimer:0});}
-function towerAttack(){towers.forEach(t=>{const type=TOWER_TYPES[t.type];t.cooldown--;if(t.cooldown<=0){let target=null,minDist=Infinity;enemies.forEach(e=>{const dx=e.x-t.x,dy=e.y-t.y,dist=Math.sqrt(dx*dx+dy*dy);if(dist<type.range&&dist<minDist){minDist=dist;target=e;}});if(target){projectiles.push({x:t.x,y:t.y,targetId:enemies.indexOf(target),damage:type.damage,speed:5,color:type.color,size:type.splash?6:4,splash:type.splash,slow:type.slow});t.cooldown=type.fireRate;}}});}
-function updateProjectiles(){projectiles=projectiles.filter(p=>{const target=enemies[p.targetId];if(!target)return false;const dx=target.x-p.x,dy=target.y-p.y,dist=Math.sqrt(dx*dx+dy*dy);if(dist<10){if(p.splash){enemies.forEach(e=>{const d=Math.sqrt((e.x-target.x)**2+(e.y-target.y)**2);if(d<40)e.hp-=p.damage*0.5;});}target.hp-=p.damage;if(p.slow)target.slowTimer=60;return false;}p.x+=(dx/dist)*p.speed;p.y+=(dy/dist)*p.speed;return true;});}
-function updateEnemies(){enemies=enemies.filter(e=>{const speed=e.slowTimer>0?e.speed*0.5:e.speed;e.progress+=speed;e.slowTimer--;if(e.hp<=0){gold+=e.reward;score+=e.reward;document.getElementById('gold').textContent=gold;return false;}if(e.progress>=1){lives--;document.getElementById('lives').textContent=lives;if(lives<=0)gameOver();return false;}return true;});}
-function startWave(){waveInProgress=true;enemiesSpawned=0;enemiesInWave=5+wave*2;spawnTimer=0;}
-function checkWaveComplete(){if(waveInProgress&&enemies.length===0&&enemiesSpawned>=enemiesInWave){waveInProgress=false;if(version===1){wave++;gold+=20;document.getElementById('wave').textContent=wave;document.getElementById('gold').textContent=gold;startWave();}}}
-function gameOver(){gameRunning=false;if(score>bestScore){bestScore=score;localStorage.setItem('best-tower-defense',bestScore);document.getElementById('best').textContent=bestScore;}document.getElementById('overlay').classList.remove('hidden');document.querySelector('.overlay h2').textContent='游戏结束';document.querySelector('.overlay p').textContent='得分: '+score;}
-function resetGame(){gold=100;lives=20;wave=1;score=0;towers=[];enemies=[];projectiles=[];waveInProgress=false;document.getElementById('gold').textContent=gold;document.getElementById('lives').textContent=lives;document.getElementById('wave').textContent=wave;}
-function gameLoop(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#1a2a1a';ctx.fillRect(0,0,canvas.width,canvas.height);drawPath();drawTowers();drawEnemies();drawProjectiles();if(gameRunning){towerAttack();updateProjectiles();updateEnemies();if(waveInProgress&&enemiesSpawned<enemiesInWave){spawnTimer++;if(spawnTimer>40){spawnEnemy();enemiesSpawned++;spawnTimer=0;}}checkWaveComplete();}requestAnimationFrame(gameLoop);}
-canvas.addEventListener('click',(e)=>{if(!selectedTower||!gameRunning)return;const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;for(let p of PATH){const d=Math.sqrt((x-p.x)**2+(y-p.y)**2);if(d<30)return;}if(gold>=TOWER_TYPES[selectedTower].cost){gold-=TOWER_TYPES[selectedTower].cost;towers.push({x,y,type:selectedTower,cooldown:0});document.getElementById('gold').textContent=gold;selectedTower=null;document.querySelectorAll('.tower-btn').forEach(b=>b.classList.remove('selected'));}});
-canvas.addEventListener('contextmenu',(e)=>{e.preventDefault();selectedTower=null;document.querySelectorAll('.tower-btn').forEach(b=>b.classList.remove('selected'));});
-document.addEventListener('keydown',(e)=>{if(e.code==='Space'&&gameRunning&&!waveInProgress)startWave();if(e.code==='KeyR')resetGame();});
-document.getElementById('startBtn').addEventListener('click',()=>{gameRunning=true;resetGame();document.getElementById('overlay').classList.add('hidden');startWave();});
-gameLoop();
-  </script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>塔防系列</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>🎯 塔防系列</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#8b5cf6',ICON='🎯',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;place();frame();timer=setInterval(tick,1000);}
+let score=0,left=30,target=null,timer=null;
+function place(){target={x:24+Math.random()*280,y:56+Math.random()*300};}
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);if(target){ctx.fillStyle=COLOR;ctx.beginPath();ctx.arc(target.x,target.y,30,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText(ICON,target.x,target.y+8);}ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.textAlign='left';ctx.fillText('得分 '+score+'  剩余 '+left+'s',12,28);}
+function tick(){left--;if(left<=0){clearInterval(timer);over();}else frame();}
+function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(!target||left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<38){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}});
+restart();
+</script></body></html>
