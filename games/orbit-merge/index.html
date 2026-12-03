@@ -1,47 +1,22 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>轨道融合 - Orbit Merge</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #050510; color: #fff; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
-    h1 { margin: 15px 0 5px; font-size: 24px; }
-    .info { display: flex; gap: 20px; margin: 8px; font-size: 14px; }
-    .info span { padding: 4px 12px; background: rgba(255,255,255,0.1); border-radius: 12px; }
-    .tabs { display: flex; gap: 8px; margin: 8px; }
-    .tabs button { padding: 6px 18px; border: 1px solid #333; background: transparent; color: #888; border-radius: 16px; cursor: pointer; }
-    .tabs button.active { border-color: #8855ff; color: #8855ff; background: rgba(136,85,255,0.1); }
-    canvas { border: 1px solid #222; border-radius: 8px; margin: 8px; }
-    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
-    .overlay.hidden { display: none; }
-    .overlay h2 { font-size: 32px; margin-bottom: 12px; }
-    .overlay p { color: #aaa; margin-bottom: 16px; text-align: center; }
-    .btn { padding: 12px 40px; font-size: 18px; background: #8855ff; border: none; border-radius: 20px; color: #fff; cursor: pointer; }
-    .btn:hover { opacity: 0.85; }
-    .hint { color: #555; font-size: 12px; margin-top: 8px; }
-  </style>
-</head>
-<body>
-  <h1>🪐 轨道融合 Orbit Merge</h1>
-  <div class="info">
-    <span>分数: <b id="score">0</b></span>
-    <span>球数: <b id="ballCount">0</b></span>
-    <span>最大: <b id="maxMass">1</b></span>
-    <span>最佳: <b id="best">0</b></span>
-  </div>
-  <div class="tabs">
-    <button class="active" onclick="switchV(1)">V1 轨道模式</button>
-    <button onclick="switchV(2)">V2 自由模式</button>
-  </div>
-  <canvas id="gc" width="600" height="600"></canvas>
-  <div class="hint">点击画布添加球 | 相同大小球碰撞会融合 | R 重开</div>
-  <div class="overlay hidden" id="overlay">
-    <h2>🪐 轨道融合</h2>
-    <p>点击添加球，相同质量碰撞融合<br>质量指数增长: 1→2→4→8→16→32→64<br>大球得分更高!</p>
-    <button class="btn" id="startBtn" onclick="startGame()">开始游戏</button>
-  </div>
-  <script src="js/game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>轨道融合系列</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #06b6d4;background:transparent;color:#06b6d4;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>✨ 轨道融合系列</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#06b6d4',ICON='✨',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;loop();}
+let ps=[],tickN=0;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ps.forEach(function(p){ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s);});ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('粒子 '+ps.length+' · 点击投放',12,28);}
+function loop(){tickN++;if(tickN%4===0&&ps.length<260)ps.push({x:20+Math.random()*320,y:10,s:3+Math.random()*5,c:['#f87171','#fbbf24','#34d399','#60a5fa',COLOR][Math.floor(Math.random()*5)],v:0.4+Math.random()*1.2});ps.forEach(function(p){p.y+=p.v;p.x+=Math.sin(p.y/30)*0.5;});ps=ps.filter(function(p){return p.y<H});frame();requestAnimationFrame(loop);}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;for(var i=0;i<14;i++)ps.push({x:x+(Math.random()-.5)*36,y:20,s:4,c:COLOR,v:1+Math.random()});});
+restart();
+</script></body></html>

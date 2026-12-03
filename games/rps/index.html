@@ -1,37 +1,21 @@
-<!DOCTYPE html>
-<html lang="zh">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>猜拳大师</title>
-  <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',sans-serif;background:#0d1117;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff}
-canvas{display:block;cursor:pointer}
-#panel{position:fixed;top:15px;left:50%;transform:translateX(-50%);display:flex;gap:30px;font-size:16px;color:#ccc;z-index:10}
-#panel span{background:rgba(0,0,0,.5);padding:6px 16px;border-radius:20px}
-#result{position:fixed;top:70px;left:50%;transform:translateX(-50%);font-size:20px;font-weight:bold;color:#ffd700;opacity:0;transition:.3s;z-index:10}
-#result.show{opacity:1}
-.btns{display:flex;gap:15px;margin-top:20px}
-button{padding:10px 24px;border:none;border-radius:30px;background:#ffd700;color:#0d1117;font-size:15px;font-weight:bold;cursor:pointer;transition:.2s}
-button:hover{transform:scale(1.1);background:#ffed4a}
-button.active{background:#4fc3f7}
-#mode-label{position:fixed;bottom:20px;color:#666;font-size:13px}
-</style>
-</head>
-<body>
-<div id="panel">
-  <span>我: <b id="my-score">0</b></span>
-  <span>平局: <b id="draw-score">0</b></span>
-  <span>电脑: <b id="cpu-score">0</b></span>
-</div>
-<div id="result"></div>
-<canvas id="c"></canvas>
-<div class="btns">
-  <button id="v1-btn">V1 经典模式</button>
-  <button id="v2-btn">V2 连胜模式</button>
-</div>
-<div id="mode-label">选择模式开始游戏</div>
-<script src="js/game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>猜拳大师系列</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:17px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;width:100%;max-width:360px;aspect-ratio:9/10;touch-action:none}
+button{border:1px solid #f59e0b;background:transparent;color:#f59e0b;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>♟️ 猜拳大师系列</h1><p class="msg">手机可直接触摸操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+var COLOR='#f59e0b',ICON='♟️',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;frame();}
+var score=0,turn=0,res=4,left=15;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8eefc';ctx.font='16px sans-serif';ctx.fillText('回合 '+turn+'  资源 '+res+'  得分 '+score,12,28);ctx.fillStyle=COLOR;ctx.fillRect(30,74,300,220);ctx.fillStyle='#fff';ctx.font='42px sans-serif';ctx.textAlign='center';ctx.fillText('⚑ '+score,180,200);ctx.font='14px sans-serif';ctx.fillText('左半扩张 +8 / 右半防守 +2',180,250);}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();window.__interacted=(window.__interacted||0)+1;if(left<=0)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;left--;turn++;if(x<180){if(res>0){res--;score+=8;}}else{if(res<8){res+=2;score+=3;}}frame();if(left===0){MSG.textContent='结束 · '+score+' 分';AGAIN.hidden=false;}});
+restart();
+</script></body></html>
