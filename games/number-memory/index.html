@@ -1,59 +1,34 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>数字记忆系列</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css">
-</head>
-<body>
-  <div class="grain"></div>
-  <div class="app-shell">
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">NumberMemory Arcade</p>
-        <h1>数字记忆系列</h1>
-      </div>
-      <p class="subtitle">V1数字记忆与V2序列记忆，挑战你的记忆极限！</p>
-    </header>
-    <main class="layout">
-      <aside class="library-panel">
-        <h2>版本选择</h2>
-        <div id="game-list" class="game-list" role="list"></div>
-        <div class="coming-soon"><h3>扩展点</h3><p>可在js/中添加新版本游戏模块。</p></div>
-      </aside>
-      <section class="stage-panel">
-        <div class="stage-header">
-          <div>
-            <p id="active-game-tag" class="game-tag">当前版本</p>
-            <h2 id="active-game-title">数字记忆</h2>
-            <p id="active-game-description" class="game-desc"></p>
-          </div>
-          <div class="controls">
-            <button id="start-btn" type="button">开始</button>
-            <button id="pause-btn" type="button">暂停</button>
-            <button id="restart-btn" type="button">重开</button>
-          </div>
-        </div>
-        <div class="canvas-frame"><canvas id="game-canvas" width="960" height="540" aria-label="游戏画布"></canvas></div>
-        <div class="hud">
-          <div class="hud-item"><span>分数</span><strong id="score-value">0</strong></div>
-          <div class="hud-item"><span>生命</span><strong id="lives-value">-</strong></div>
-          <div class="hud-item"><span>轮次</span><strong id="level-value">1</strong></div>
-          <div class="hud-item"><span>状态</span><strong id="state-value">空闲</strong></div>
-        </div>
-        <p id="status-text" class="status-text">准备就绪</p>
-        <p id="instruction-text" class="instruction-text"></p>
-      </section>
-    </main>
-  </div>
-  <script src="js/game-registry.js"></script>
-  <script src="js/game-host.js"></script>
-  <script src="js/number-memory-v1.js"></script>
-  <script src="js/number-memory-v2.js"></script>
-  <script src="js/main.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>数字记忆</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:15px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:19px;margin:4px 0}.card{background:#101b2e;border:1px solid #22304a;border-radius:12px;padding:14px;width:100%;max-width:360px;margin:8px 0;text-align:center}
+.word{font-size:30px;font-weight:700;color:#10b981;letter-spacing:2px;margin:12px 0}
+input{width:100%;padding:12px;border:1px solid #10b981;border-radius:10px;background:#0b1220;color:#fff;font-size:17px;text-align:center;outline:none}
+button{border:1px solid #10b981;background:transparent;color:#10b981;border-radius:10px;padding:10px 18px;font-size:15px;margin-top:10px;cursor:pointer}
+.msg{min-height:24px;color:#94a3b8}.stat{color:#ffd166;font-size:13px}
+</style></head><body>
+<h1>数字记忆</h1>
+<div class="card">
+  <div class="stat">得分 <b id="score">0</b> · 剩余 <b id="left">30</b>s</div>
+  <div class="word" id="word">2718</div>
+  <p style="margin:4px;color:#94a3b8">记住数字后输入</p>
+  <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="在这里输入">
+  <button id="submit">提交答案</button>
+  <div class="msg" id="msg">手机点击输入框即可调出键盘</div>
+</div>
+<script>
+(function(){
+  var score=0,left=30,timer=null,answer=document.getElementById('answer'),
+      wordEl=document.getElementById('word'),msg=document.getElementById('msg'),
+      scoreEl=document.getElementById('score'),leftEl=document.getElementById('left');
+  function reset(){score=0;left=30;wordEl.textContent='2718';answer.value='';msg.textContent='准备就绪';scoreEl.textContent='0';leftEl.textContent='30';clearInterval(timer);timer=setInterval(function(){left--;leftEl.textContent=left;if(left<=0){clearInterval(timer);msg.textContent='时间到 · '+score+' 分';}},1000);answer.focus();}
+  function submit(){var v=(answer.value||'').trim();if(!v){msg.textContent='请先输入答案';answer.focus();return;}
+    if(v.toLowerCase()===wordEl.textContent.toLowerCase()){score+=10;scoreEl.textContent=score;msg.textContent='✅ 正确 +10';answer.value='';}
+    else{score=Math.max(0,score-2);scoreEl.textContent=score;msg.textContent='❌ 再试一次';}
+    answer.focus();}
+  document.getElementById('submit').addEventListener('click',submit);
+  answer.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
+  reset();
+})();
+</script></body></html>

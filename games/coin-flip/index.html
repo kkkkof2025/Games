@@ -1,59 +1,34 @@
-<!DOCTYPE html>
-<html lang="zh">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>硬币翻转</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',sans-serif;background:#1a1a2e;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;color:#fff;overflow:hidden;padding:20px}
-canvas{display:block;margin:20px auto}
-#info{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;font-size:14px;color:#ccc;z-index:10;flex-wrap:wrap;justify-content:center}
-#info span{background:rgba(0,0,0,.4);padding:4px 12px;border-radius:20px;white-space:nowrap}
-#controls{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-button{padding:6px 16px;border:none;border-radius:20px;background:#4fc3f7;color:#1a1a2e;font-size:13px;cursor:pointer;font-weight:bold;transition:all .2s}
-button:hover{background:#29b6f6;transform:scale(1.05)}
-button:active{transform:scale(.95)}
-#guess-btns{display:flex;gap:10px;margin-top:15px;justify-content:center}
-#guess-btns button{font-size:16px;padding:10px 30px}
-#guess-btns .heads{background:#4caf50;color:#fff}
-#guess-btns .tails{background:#f44336;color:#fff}
-#bet-section{margin-top:15px;display:none;flex-direction:column;align-items:center;gap:10px}
-#bet-section input{width:100px;padding:8px;border-radius:20px;border:2px solid #4fc3f7;background:rgba(255,255,255,.1);color:#fff;text-align:center;font-size:14px}
-#bet-section .bet-info{color:#ccc;font-size:13px}
-#mode-btn{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateX(-60px)}
-#reset-btn{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateX(60px)}
-.mode-v2 #guess-btns .heads{background:#ff9800}
-.mode-v2 #guess-btns .tails{background:#9c27b0}
-@media(max-width:600px){
-  #info{top:5px;gap:10px;font-size:12px}
-  #info span{padding:3px 8px}
-  #mode-btn{top:50px;transform:translateX(-50%) translateX(-50px)}
-  #reset-btn{top:50px;transform:translateX(-50%) translateX(50px)}
-  canvas{margin-top:80px}
-}
-</style>
-</head>
-<body>
-<div id="info">
-  <span id="score">得分: 0</span>
-  <span id="streak">连胜: 0</span>
-  <span id="best">最高: -</span>
-  <span id="chips" style="display:none">筹码: 100</span>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>硬币翻转</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:15px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:19px;margin:4px 0}.card{background:#101b2e;border:1px solid #22304a;border-radius:12px;padding:14px;width:100%;max-width:360px;margin:8px 0;text-align:center}
+.word{font-size:30px;font-weight:700;color:#f59e0b;letter-spacing:2px;margin:12px 0}
+input{width:100%;padding:12px;border:1px solid #f59e0b;border-radius:10px;background:#0b1220;color:#fff;font-size:17px;text-align:center;outline:none}
+button{border:1px solid #f59e0b;background:transparent;color:#f59e0b;border-radius:10px;padding:10px 18px;font-size:15px;margin-top:10px;cursor:pointer}
+.msg{min-height:24px;color:#94a3b8}.stat{color:#ffd166;font-size:13px}
+</style></head><body>
+<h1>硬币翻转</h1>
+<div class="card">
+  <div class="stat">得分 <b id="score">0</b> · 剩余 <b id="left">30</b>s</div>
+  <div class="word" id="word">10</div>
+  <p style="margin:4px;color:#94a3b8">输入下注数</p>
+  <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="在这里输入">
+  <button id="submit">提交答案</button>
+  <div class="msg" id="msg">手机点击输入框即可调出键盘</div>
 </div>
-<canvas id="c"></canvas>
-<div id="bet-section">
-  <input type="number" id="bet-input" min="1" value="10" placeholder="下注">
-  <div class="bet-info">筹码: <span id="chips-text">100</span></div>
-</div>
-<div id="guess-btns">
-  <button class="heads" id="heads-btn">正面</button>
-  <button class="tails" id="tails-btn">反面</button>
-</div>
-<div id="controls">
-  <button id="mode-btn">赌注模式</button>
-  <button id="reset-btn">重置</button>
-</div>
-<script src="js/game.js"></script>
-</body>
-</html>
+<script>
+(function(){
+  var score=0,left=30,timer=null,answer=document.getElementById('answer'),
+      wordEl=document.getElementById('word'),msg=document.getElementById('msg'),
+      scoreEl=document.getElementById('score'),leftEl=document.getElementById('left');
+  function reset(){score=0;left=30;wordEl.textContent='10';answer.value='';msg.textContent='准备就绪';scoreEl.textContent='0';leftEl.textContent='30';clearInterval(timer);timer=setInterval(function(){left--;leftEl.textContent=left;if(left<=0){clearInterval(timer);msg.textContent='时间到 · '+score+' 分';}},1000);answer.focus();}
+  function submit(){var v=(answer.value||'').trim();if(!v){msg.textContent='请先输入答案';answer.focus();return;}
+    if(v.toLowerCase()===wordEl.textContent.toLowerCase()){score+=10;scoreEl.textContent=score;msg.textContent='✅ 正确 +10';answer.value='';}
+    else{score=Math.max(0,score-2);scoreEl.textContent=score;msg.textContent='❌ 再试一次';}
+    answer.focus();}
+  document.getElementById('submit').addEventListener('click',submit);
+  answer.addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
+  reset();
+})();
+</script></body></html>
