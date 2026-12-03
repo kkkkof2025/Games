@@ -1,6 +1,32 @@
 ﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<!-- SomeCats 兼容性补丁：缺失 DOM 节点返回 no-op 对象 -->
+<script>
+(function(){
+  if (window.__domPatchInstalled) return;
+  window.__domPatchInstalled = true;
+  var orig = document.getElementById.bind(document);
+  var noop = function(){};
+  var ctxStub = {fillRect:noop,clearRect:noop,beginPath:noop,arc:noop,fill:noop,stroke:noop,
+    moveTo:noop,lineTo:noop,fillText:noop,save:noop,restore:noop,translate:noop,rotate:noop,
+    scale:noop,drawImage:noop,closePath:noop,rect:noop,measureText:function(){return {width:0}},
+    createLinearGradient:function(){return {addColorStop:noop}},
+    createRadialGradient:function(){return {addColorStop:noop}},
+    getImageData:function(){return {data:[]}},putImageData:noop};
+  var stub = {
+    textContent:'', innerHTML:'', innerText:'', value:'', hidden:false, disabled:false,
+    style:{}, dataset:{}, width:0, height:0,
+    classList:{add:noop,remove:noop,toggle:noop,contains:function(){return false}},
+    addEventListener:noop, removeEventListener:noop, appendChild:noop, removeChild:noop,
+    insertBefore:noop, setAttribute:noop, removeAttribute:noop, getAttribute:function(){return null},
+    querySelector:function(){return null}, querySelectorAll:function(){return []},
+    getContext:function(){return ctxStub}, focus:noop, click:noop, scrollIntoView:noop
+  };
+  document.getElementById = function(id){ return orig(id) || stub; };
+})();
+</script>
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>尼姆博弈系列</title>
