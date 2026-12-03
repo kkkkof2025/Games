@@ -1,41 +1,23 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>粒子融合系列</title>
-  <style>
-    :root { --bg: #0a0a1a; --fg: #f1f5f9; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-    .container { text-align: center; }
-    h1 { margin: 0 0 15px; }
-    .controls { margin: 15px 0; }
-    button { padding: 8px 16px; margin: 5px; font-size: 14px; cursor: pointer; background: #3b82f6; color: white; border: none; border-radius: 6px; }
-    .version-btn { background: #475569; }
-    .version-btn.active { background: #3b82f6; }
-    canvas { border: 2px solid #334155; border-radius: 8px; display: block; margin: 0 auto; max-width: 100%; touch-action: none; }
-    .score { font-size: 24px; margin: 10px 0; }
-    .best { font-size: 14px; color: #94a3b8; }
-    .combo { font-size: 18px; color: #fbbf24; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>⚛️ 粒子融合系列</h1>
-    <div class="controls">
-      <button class="version-btn active" onclick="loadVersion(1)">V1: 经典模式</button>
-      <button class="version-btn" onclick="loadVersion(2)">V2: 连锁模式</button>
-    </div>
-    <div class="score">分数: <span id="score">0</span></div>
-    <div class="combo">连击: <span id="combo">0</span></div>
-    <div class="best">最高分: <span id="best">0</span></div>
-    <canvas id="gameCanvas" width="400" height="500"></canvas>
-    <div class="controls">
-      <button onclick="startGame()">开始</button>
-      <button onclick="resetGame()">重置</button>
-    </div>
-    <p>滑动合并相同粒子，避开反物质！</p>
-  </div>
-  <script src="js/game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>粒子融合系列</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080f1c;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
+button{border:1px solid #3b82f6;background:transparent;color:#3b82f6;border-radius:8px;padding:6px 14px;cursor:pointer}
+.msg{color:#94a3b8;min-height:22px}
+</style></head><body>
+<h1>🧺 粒子融合系列</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
+<button onclick="restart()">重新开始</button>
+<canvas id="cv" width="360" height="400" tabindex="0"></canvas>
+<p class="msg" id="msg"></p><button id="again" hidden onclick="restart()">再来一局</button>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=360,H=400;
+const COLOR='#3b82f6',ICON='🧺',MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+function restart(){MSG.textContent='';AGAIN.hidden=true;loop();}
+let score=0,px=160,items=[],tickN=0,running=true;
+function frame(){ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.fillStyle=COLOR;ctx.fillRect(px-40,H-28,80,12);items.forEach(it=>{ctx.fillStyle=it.c;ctx.beginPath();ctx.arc(it.x,it.y,12,0,7);ctx.fill();});ctx.fillStyle='#e8eefc';ctx.font='15px sans-serif';ctx.fillText('分数 '+score,12,24);}
+function loop(){if(!running)return;tickN++;if(tickN%14===0)items.push({x:24+Math.random()*(W-48),y:14,c:['#f87171','#fbbf24','#34d399','#60a5fa'][Math.floor(Math.random()*4)]});items.forEach(it=>it.y+=3.4);items=items.filter(it=>{if(it.y>H-34&&Math.abs(it.x-px)<44){score+=10;return false;}if(it.y>H){score=Math.max(0,score-5);return false;}return true;});frame();requestAnimationFrame(loop);}
+cv.onmousemove=e=>{const r=cv.getBoundingClientRect();px=(e.clientX-r.left)*W/r.width;};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')px=Math.max(44,px-18);if(e.key==='ArrowRight')px=Math.min(W-44,px+18);});
+restart();
+</script></body></html>
