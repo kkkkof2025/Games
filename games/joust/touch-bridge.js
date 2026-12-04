@@ -1,13 +1,31 @@
-// 通用双端触摸桥接（不改动原版玩法内核）
-// 原理：把触摸/指针事件合成为原版游戏已支持的键盘/鼠标事件，桌面输入照常工作。
+// 增强双端触摸桥接：按游戏类型提供专用手势，合成原版键盘/鼠标事件（原版内核零改动）
+// 桌面键盘/鼠标完全不受影响。手机：方向类=四向滑动，俄罗斯方块=滑动+点按旋转，挡板类=跟手拖动，跳跃类=点按。
 (function () {
   'use strict';
-  function fireKey(key, type) {
-    document.dispatchEvent(new KeyboardEvent(type || 'keydown', { key: key, code: key, bubbles: true, cancelable: true }));
+  var DIR_GAMES = ['snake', 'pacman-mini', 'frogger', 'centipede', 'berzerk', 'labyrinth', 'maze-run', 'space-invaders', 'galaga', 'joust', 'neo-runner', 'neon-runner'];
+  var TETRIS_GAMES = ['tetris', 'columns', 'brick'];
+  var PADDLE_GAMES = ['pong', 'breakout', 'breakout-3d', 'breakout-v2', 'breakout-escape', 'arkanoid', 'arkanoid', 'air-hockey'];
+  var JUMP_GAMES = ['flappy', 'helicopter-2', 'jump-rope', 'rift-jump', 'dodge-3d'];
+
+  function id() {
+    if (window.__GAME_ID) return window.__GAME_ID;
+    var m = location.pathname.match(/\/games\/([^/]+)\//);
+    return m ? m[1] : '';
   }
-  function tapKey(key) { fireKey(key, 'keydown'); setTimeout(function () { fireKey(key, 'keyup'); }, 90); }
-  function releaseKeys() {
-    ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'a', 'd', 'w', 's'].forEach(function (k) { fireKey(k, 'keyup'); });
+  var KIND = window.__GAME_KIND || (DIR_GAMES.indexOf(id()) >= 0 ? 'dir'
+    : TETRIS_GAMES.indexOf(id()) >= 0 ? 'tetris'
+    : PADDLE_GAMES.indexOf(id()) >= 0 ? 'paddle'
+    : JUMP_GAMES.indexOf(id()) >= 0 ? 'jump'
+    : 'auto');
+
+  function fireKey(code, type) {
+    var key = code === 'Space' ? ' ' : code.replace(/^Key/, '').toLowerCase();
+    var ev = new KeyboardEvent(type || 'keydown', { key: key, code: code, bubbles: true, cancelable: true });
+    document.dispatchEvent(ev);
+  }
+  function tapKey(code) { fireKey(code, 'keydown'); setTimeout(function () { fireKey(code, 'keyup'); }, 60); }
+  function releaseAll() {
+    ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].forEach(function (k) { fireKey(k, 'keyup'); });
   }
   function fireMouse(type, x, y) {
     var c = document.querySelector('canvas'); if (!c) return;
@@ -15,72 +33,121 @@
     document.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true }));
   }
 
+  function startGame() {
+    // registry 架构：选版本 + 点开始；否则找开始按钮
+    var v = document.querySelector('.game-card'); if (v) v.click();
+    var bs = document.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) {
+      var t = bs[i].textContent.trim();
+      if (/^(开始|开始游戏|新游戏|再玩一次|play|start)$/i.test(t)) { bs[i].click(); break; }
+    }
+  }
+
   function bind() {
     var c = document.querySelector('canvas');
     if (!c || c.__touchBridged) return;
     c.__touchBridged = true;
     c.style.touchAction = 'none';
-    // 手机端让画布尽量铺满视口宽度（父容器窄时也不被挤成小图）
     if (window.innerWidth <= 600) {
-      c.style.width = Math.min(460, window.innerWidth - 32) + 'px';
+      c.style.width = Math.min(460, window.innerWidth - 24) + 'px';
       c.style.maxWidth = 'none';
       c.style.height = 'auto';
-    } else {
-      c.style.maxWidth = '100%';
-      c.style.height = 'auto';
-    }
+    } else { c.style.maxWidth = '100%'; c.style.height = 'auto'; }
 
-    var sx = 0, sy = 0, holdKey = null, timer = null;
+    var sx = 0, sy = 0, holding = null, holdTimer = null, started = false;
+    function ensureStart() { if (!started) { started = true; startGame(); } }
+
     c.addEventListener('pointerdown', function (e) {
       sx = e.clientX; sy = e.clientY;
       var r = c.getBoundingClientRect();
       var rx = (e.clientX - r.left) / r.width, ry = (e.clientY - r.top) / r.height;
-      // 顶部 18% 区域：空格发球/确认
-      if (ry < 0.18) { tapKey(' '); }
-      else {
-        holdKey = rx < 0.5 ? 'ArrowLeft' : 'ArrowRight';
-        fireKey(holdKey, 'keydown');
-        timer = setTimeout(function () { fireKey(holdKey, 'keydown'); }, 110);
+
+      if (KIND === 'dir') {
+        // 方向类：先记录起点，滑动时判定方向（pointermove 里处理）；短按也开始游戏
+        holdTimer = setTimeout(function () { if (!started) { ensureStart(); } }, 180);
+      } else if (KIND === 'tetris') {
+        // 俄罗斯方块：上半部点按=旋转，下半部左右半边=移动，下滑=加速
+        ensureStart();
+        if (ry < 0.35) { tapKey('ArrowUp'); }
+        else {
+          holding = rx < 0.35 ? 'ArrowLeft' : rx > 0.65 ? 'ArrowRight' : 'ArrowDown';
+          fireKey(holding, 'keydown');
+          if (holding === 'ArrowDown') holdTimer = setTimeout(function () { fireKey(holding, 'keydown'); }, 100);
+        }
+      } else if (KIND === 'paddle') {
+        // 挡板类：触摸位置直接驱动挡板（合成鼠标移动 + 方向键）
+        ensureStart();
+        tapKey('Space');
+        fireMouse('mousemove', e.clientX, e.clientY);
+        holding = rx < 0.5 ? 'ArrowLeft' : 'ArrowRight';
+        fireKey(holding, 'keydown');
+      } else if (KIND === 'jump') {
+        // 跳跃类：点按=空格
+        ensureStart();
+        tapKey('Space');
+      } else {
+        // auto：兼容旧行为（上=空格，左右=方向）
+        ensureStart();
+        if (ry < 0.2) tapKey('Space');
+        else { holding = rx < 0.5 ? 'ArrowLeft' : 'ArrowRight'; fireKey(holding, 'keydown'); }
+        fireMouse('mousemove', e.clientX, e.clientY);
       }
-      // 同时合成 mousemove，兼容鼠标控制类游戏（空气曲棍球等）
-      fireMouse('mousemove', e.clientX, e.clientY);
       if (e.pointerType !== 'mouse') e.preventDefault();
     }, { passive: false });
+
     c.addEventListener('pointermove', function (e) {
-      fireMouse('mousemove', e.clientX, e.clientY);
-      if (Math.abs(e.clientX - sx) > 10) {
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (KIND === 'dir') {
+        // 四方向滑动：超过阈值即触发（可连续滑）
+        var TH = 22;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > TH) {
+          ensureStart();
+          tapKey(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
+          sx = e.clientX; sy = e.clientY;
+        } else if (Math.abs(dy) > TH) {
+          ensureStart();
+          tapKey(dy > 0 ? 'ArrowDown' : 'ArrowUp');
+          sx = e.clientX; sy = e.clientY;
+        }
+      } else if (KIND === 'tetris' || KIND === 'paddle' || KIND === 'auto') {
         var r = c.getBoundingClientRect();
-        var k = (e.clientX - r.left) / r.width < 0.5 ? 'ArrowLeft' : 'ArrowRight';
-        if (k !== holdKey) { releaseKeys(); holdKey = k; fireKey(k, 'keydown'); }
+        var rx = (e.clientX - r.left) / r.width;
+        fireMouse('mousemove', e.clientX, e.clientY);
+        var want = KIND === 'paddle' ? (rx < 0.5 ? 'ArrowLeft' : 'ArrowRight') : (rx < 0.35 ? 'ArrowLeft' : rx > 0.65 ? 'ArrowRight' : holding);
+        if (want !== holding) {
+          releaseAll(); holding = want;
+          if (holding) fireKey(holding, 'keydown');
+        }
       }
     });
-    function end() { if (timer) clearTimeout(timer); releaseKeys(); holdKey = null; }
+
+    function end() {
+      if (holdTimer) clearTimeout(holdTimer);
+      releaseAll(); holding = null;
+    }
     c.addEventListener('pointerup', end);
     c.addEventListener('pointercancel', end);
     c.addEventListener('pointerleave', end);
   }
 
-  // 兜底：内联 onclick 调用的全局函数若缺失（原版 IIFE 未暴露），提供样式切换 + 触发内部监听
+  // 兜底：内联 onclick 全局函数缺失时提供样式切换 + 触发内部监听（防递归）
   function installOnclickFallbacks() {
-    var names = new Set();
+    var names = {};
     document.querySelectorAll('[onclick]').forEach(function (el) {
       var m = String(el.getAttribute('onclick')).match(/^\s*([A-Za-z_$][\w$]*)\s*\(/);
-      if (m && typeof window[m[1]] !== 'function') names.add(m[1]);
+      if (m && typeof window[m[1]] !== 'function') names[m[1]] = 1;
     });
-    names.forEach(function (name) {
-      window[name] = function (n) {
-        // 若按钮带 id，切换 active 样式（常见版本切换模式）
+    Object.keys(names).forEach(function (name) {
+      window[name] = function () {
         var btn = document.querySelector('[onclick*="' + name + '("]');
-        if (btn && /switch|setVer|loadVersion|version|ver/i.test(name)) {
-          var siblings = btn.parentNode ? btn.parentNode.querySelectorAll('button') : [];
-          for (var i = 0; i < siblings.length; i++) siblings[i].classList.remove('active');
+        if (btn && /switch|setver|loadversion|version|ver/i.test(name)) {
+          var sibs = btn.parentNode ? btn.parentNode.querySelectorAll('button') : [];
+          for (var i = 0; i < sibs.length; i++) sibs[i].classList.remove('active');
           btn.classList.add('active');
         }
-        // 触发按钮的内部 addEventListener 逻辑（临时摘掉 inline onclick 避免递归）
         if (btn) {
           var saved = btn.getAttribute('onclick');
-          btn.removeAttribute('onclick');
-          btn.click();
+          btn.removeAttribute('onclick'); btn.click();
           if (saved) btn.setAttribute('onclick', saved);
         }
       };
@@ -90,5 +157,5 @@
   function boot() { setTimeout(function () { installOnclickFallbacks(); bind(); }, 80); }
   if (document.readyState === 'complete') boot();
   else window.addEventListener('load', boot);
-  window.__TB = { bind: bind, tapKey: tapKey, releaseKeys: releaseKeys };
+  window.__TB = { bind: bind, tapKey: tapKey, kind: KIND, releaseAll: releaseAll };
 })();

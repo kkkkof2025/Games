@@ -1,6 +1,26 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5"><title>跳绳</title>
+<!DOCTYPE html><html lang="zh"><head><script>window.__GAME_ID="jump-rope";window.__GAME_KIND="jump";</script><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5"><title>跳绳</title>
 <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#1a2e1a;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;overflow:hidden}canvas{display:block}#info{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;font-size:14px;color:#ccc;z-index:10}#info span{background:rgba(0,0,0,.4);padding:4px 12px;border-radius:20px}button{position:fixed;top:60px;padding:6px 16px;border:none;border-radius:20px;background:#4fc3f7;color:#1a1a2e;font-size:13px;cursor:pointer;font-weight:bold}#mode-btn{left:50%;transform:translateX(-50%) translateX(-60px)}#reset-btn{left:50%;transform:translateX(-50%) translateX(60px)}
 canvas{max-width:100%;height:auto;touch-action:none}
 </style></head>
 <body><div id="info"><span id="score">得分: 0</span><span id="lives">生命: 3</span><span id="best">最高: -</span></div><canvas id="c"></canvas><button id="mode-btn">加速模式</button><button id="reset-btn">重置</button><script src="js/game.js"></script><script src="touch-bridge.js"></script>
+
+<style id="fm-polish">
+@media (pointer:coarse){
+  button{min-height:44px!important;padding-left:14px!important;padding-right:14px!important}
+  .cell,.tile,.board-cell,.grid-cell,.sudoku-cell{width:40px;height:40px;min-width:40px;min-height:40px}
+}
+#fm-rotate{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:8px 12px;background:rgba(15,23,42,.92);color:#fbbf24;font:13px/1.4 system-ui;text-align:center;border-top:1px solid #334155}
+@media (pointer:coarse) and (orientation:portrait){#fm-rotate{display:block}body{padding-bottom:38px}}
+</style>
+<div id="fm-rotate">↻ 横屏体验更佳 · 点画布可全屏</div>
+<script>
+(function(){
+  var c=document.querySelector('canvas');
+  if(c&&c.requestFullscreen&&!c.__fsBound){
+    c.__fsBound=true;
+    c.addEventListener('dblclick',function(){if(!document.fullscreenElement)c.requestFullscreen().catch(function(){});});
+  }
+})();
+</script>
+
 </body></html>
