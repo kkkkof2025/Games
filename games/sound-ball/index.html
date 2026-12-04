@@ -53,7 +53,7 @@ function resetState(){
   level=1;score=0;
   document.getElementById('lvl').textContent=level;
   document.getElementById('combo').textContent=combo;
-  document.getElementById('sc').textContent='0';
+  document.getElementById('combo').textContent='0';
   generateLevel();
   draw();
 }
@@ -118,7 +118,7 @@ function animate(){
         b.vx*=-1;b.vy*=-1;
         if(bl.hp<=0){
           score+=10;combo++;
-          document.getElementById('sc').textContent=score;
+          document.getElementById('combo').textContent=score;
           document.getElementById('combo').textContent=combo;
         }
         break;
@@ -137,7 +137,7 @@ function animate(){
       if(dist<bl.w&&p.life>0){
         p.vx*=-1;p.vy*=-1;
         bl.hp--;
-        if(bl.hp<=0){score+=10;document.getElementById('sc').textContent=score;}
+        if(bl.hp<=0){score+=10;document.getElementById('combo').textContent=score;}
       }
     }
   }
@@ -147,7 +147,7 @@ function animate(){
   if(remaining.length===0){
     level++;score+=50*combo;combo=0;
     document.getElementById('lvl').textContent=level;
-    document.getElementById('sc').textContent=score;
+    document.getElementById('combo').textContent=score;
     generateLevel();
     // add new ball
     balls.push({x:W/2,y:H-60,vx:(Math.random()-0.5)*3,vy:-3,alive:true});

@@ -2,7 +2,7 @@
  * Q*bert V2 - Two-Color Mode
  * 双色模式：方块需要跳跃两次才能完全改变颜色，更多敌人
  */
-(function createQbertV2(global) {
+window.createQbertV2=(function createQbertV2(global) {
   const CANVAS_WIDTH = 960;
   const CANVAS_HEIGHT = 540;
   

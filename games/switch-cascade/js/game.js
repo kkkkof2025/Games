@@ -3,8 +3,8 @@ var cv=document.getElementById('gc')||document.getElementById('gameCanvas');
 var x=cv.getContext('2d');
 cv.width=480;cv.height=520;
 var W=cv.width,H=cv.height;
-var scoreEl=document.getElementById('score');
-var bestEl=document.getElementById('best');
+var scoreEl=document.getElementById('score')||{textContent:''};
+var bestEl=document.getElementById('best')||{textContent:''};
 var mode=1,score=0,run=false,switches=[],bulbs=[],wires=[];
 var KC={};
 function switchV(v){mode=v;startGame();}

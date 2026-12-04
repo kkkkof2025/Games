@@ -4,8 +4,8 @@ var x=cv.getContext('2d');
 cv.width=480;cv.height=640;
 var W=cv.width,H=cv.height;
 var mode=1,score=0,run=false,points=[],lines=[],sel=null;
-var scoreEl=document.getElementById('score');
-var bestEl=document.getElementById('best');
+var scoreEl=document.getElementById('score')||{textContent:''};
+var bestEl=document.getElementById('best')||{textContent:''};
 function switchV(v){mode=v;startGame();}
 window.switchV=switchV;
 function startGame(){

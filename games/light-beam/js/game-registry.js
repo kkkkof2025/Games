@@ -54,3 +54,10 @@
 
   global.LightArcade = { GameRegistry, GameHost };
 })(window);
+
+
+// namespace fix: registry 导出 LightArcade，main 期望 LightBeamArcade
+(function(){ var A=window.LightArcade||{}, B=window.LightBeamArcade||{};
+  B.GameRegistry=A.GameRegistry; B.GameHost=A.GameHost;
+  window.LightBeamArcade=B;
+})();

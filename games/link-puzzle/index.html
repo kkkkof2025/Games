@@ -130,7 +130,7 @@ function newGame() {
   const pairs = total / 2;
   let pool = EMOJIS.slice(0, pairs);
   let tiles = [...pool, ...pool];
-  shuffle(tiles);
+  for(let i=tiles.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));var t=tiles[i];tiles[i]=tiles[j];tiles[j]=t}
   board = [];
   let idx = 0;
   for (let r = 0; r < rows; r++) {
@@ -160,7 +160,7 @@ function shuffle(arr) {
   }
 }
 
-function render() {
+function render() { if(!board.length||!board[0])return;
   const boardEl = document.getElementById('board');
   boardEl.style.gridTemplateColumns = `repeat(${cols}, var(--cell))`;
   boardEl.innerHTML = '';
@@ -287,6 +287,7 @@ function hint() {
 }
 
 function shuffle() {
+  if(!board.length||!board[0])return;
   let tiles = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (board[r][c]) tiles.push(board[r][c]);
   shuffle(tiles);

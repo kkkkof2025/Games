@@ -13,6 +13,11 @@
     list() { return Array.from(this._games.values()); }
     get(id) { return this._games.get(id) || null; }
   }
-  global.ToggleArcade = global.BoggleArcade || {};
+  global.BoggleArcade = global.BoggleArcade || {};
   global.BoggleArcade.GameRegistry = GameRegistry;
 })(window);
+
+// namespace fix: registry 误写为 ToggleArcade，补回 BoggleArcade
+(function(){ if(!window.BoggleArcade) window.BoggleArcade={};
+  if(window.ToggleArcade && window.ToggleArcade.GameRegistry) window.BoggleArcade.GameRegistry=window.ToggleArcade.GameRegistry;
+})();

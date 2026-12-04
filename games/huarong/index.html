@@ -133,10 +133,10 @@ function init() {
 function resetGame() {
   moves = 0;
   document.getElementById('moves').textContent = moves;
-  const lvl = version === 1 ? LEVELS_V1[currentLevel] : LEVELS_V2[currentLevel];
+  const lvl = (version === 1 ? LEVELS_V1[currentLevel] : LEVELS_V2[currentLevel]) || LEVELS_V1[0];
   rows = 5;
   cols = 5;
-  board = lvl.map(r => [...r]);
+  board = lvl.map(r => Array.isArray(r) ? [...r] : [r]);
   render();
 }
 

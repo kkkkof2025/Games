@@ -39,3 +39,9 @@
   global.DominoesArcade = global.DominoesArcade || {};
   global.DominoesArcade.GameRegistry = GameRegistry;
 })(window);
+
+
+// namespace fix: 统一 DominoArcade 命名空间
+(function(){ var n=window.DominoArcade||{};
+  window.DominoArcade=n;
+})();

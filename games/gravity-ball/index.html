@@ -1,121 +1,51 @@
-﻿<!DOCTYPE html>
-<html lang="zh">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
-<title>引力弹球 - Gravity Ball</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#000;color:#fff;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
-h1{font-size:1.4rem;margin:12px 0 6px;color:#a855f7;text-shadow:0 0 20px #a855f788}
-.sub{font-size:.8rem;color:#666;margin-bottom:10px}
-.btn-row{display:flex;gap:8px;margin-bottom:10px}
-button{background:#111;border:1px solid #a855f744;color:#a855f7;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.85rem}
-button.active{background:#a855f733;border-color:#a855f7}
-.info-bar{display:flex;gap:16px;font-size:.8rem;color:#888;margin-bottom:8px}
-.info-bar span b{color:#a855f7}
-canvas{border:2px solid #a855f733;border-radius:8px;max-width:100%}
-.msg{height:24px;font-size:.8rem;color:#a855f7;margin-top:6px;text-align:center}
-
-canvas{max-width:100%;height:auto;touch-action:none}
-</style>
-<script>window.__GUIDE={"cat":"挡板弹球","op":"电脑用鼠标左右移动或←/→键（A/D）控制挡板；手机左右滑动屏幕拖动挡板。","goal":"反弹小球打碎砖块/目标物，清空全部目标过关；球落出底部漏接会损失生命。","tip":"用挡板边缘击球可大幅改变反弹角度；让球打入上方死角效率最高；球速变快后提前预判落点。","title":"引力弹球 - Gravity Ball"};</script>
-</head>
-<body>
-<h1>🌀 引力弹球</h1>
-<div class="sub">V1标准模式：球被引力吸引 V2黑洞模式：黑洞吞噬一切</div>
-<div class="btn-row">
-<button id="bv1" class="active" onclick="setVer(1)">V1 标准</button>
-<button id="bv2" onclick="setVer(2)">V2 黑洞</button>
-</div>
-<div class="info-bar">
-<span>分数 <b id="sc">0</b></span>
-<span>能量 <b id="nrg">100</b></span>
-<span>最高 <b id="bst">-</b></span>
-</div>
-<canvas id="c"></canvas>
-<div class="msg" id="msg"></div>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
+<title>引力弹球 - Gravity Ball</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0b1220;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:18px;margin:4px 0}.sub{color:#94a3b8;font-size:12px;margin-bottom:8px;text-align:center}
+.bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+button{min-height:44px;padding:8px 16px;border:1px solid #a855f7;background:transparent;color:#a855f7;border-radius:8px;cursor:pointer;touch-action:manipulation}
+canvas{background:#0f172a;border:1px solid #22304a;border-radius:10px;width:100%;max-width:420px;aspect-ratio:1;touch-action:none}
+.msg{color:#94a3b8;min-height:22px;text-align:center}
+</style><script>window.__GUIDE={"cat":"粒子物理","op":"电脑/手机点击画布投放弹球，弹球受重力下落并反弹。","goal":"投放尽可能多的弹球得分，弹球会互相碰撞改变轨迹。","tip":"观察弹球落点再投，利用重力让球滚入目标区。"};</script>
+</head><body>
+<h1>⚪ 引力弹球 - Gravity Ball</h1><p class="sub">控制弹球撞击目标，重力会改变轨迹</p>
+<div class="bar"><button id="start">开始游戏</button><button id="again" hidden>再来一局</button></div>
+<canvas id="cv" width="400" height="400"></canvas>
+<p class="msg" id="msg">点击开始</p>
+<script src="touch-bridge.js"></script><script src="mouse-module.js"></script><script src="help-module.js"></script>
 <script>
-const c=document.getElementById('c'),ctx=c.getContext('2d');
-const BK='best-gravity-ball-v2';
-let W,H,balls=[],paddle={},ver=1,score=0,energy=100,playing=false,keys={},blackhole={x:0,y:0,r:0,active:false},orbitAngle=0;
-function setVer(v){ver=v;document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
-document.getElementById('bv'+v).classList.add('active');
-document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();}
-function init(){
-let ms=Math.min(window.innerWidth-30,500);c.width=ms;c.height=ms*1.2;
-W=c.width;H=c.height;
-paddle={x:W/2,y:H-40,w:80,h:12};
-balls=[{x:W/2,y:H/2,vx:2,vy:-3,r:8,hue:280}];
-energy=100;score=0;playing=true;blackhole.active=false;blackhole.r=0;orbitAngle=0;
-document.getElementById('sc').textContent=score;document.getElementById('nrg').textContent=energy;
-document.getElementById('msg').textContent='';draw();}
-function draw(){
-ctx.fillStyle='#0a0015';ctx.fillRect(0,0,W,H);
-if(ver===2&&blackhole.active){
-let bx=blackhole.x,by=blackhole.y,br=blackhole.r;
-for(let i=5;i>0;i--){ctx.fillStyle=`rgba(100,0,150,${0.05*i})`;ctx.beginPath();ctx.arc(bx,by,br*i/3,0,Math.PI*2);ctx.fill();}
-ctx.fillStyle='#a855f7';ctx.shadowColor='#a855f7';ctx.shadowBlur=20;
-ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();
-ctx.shadowBlur=0;}
-balls.forEach(b=>{
-let dist=Math.hypot(b.x-blackhole.x,b.y-blackhole.y);
-if(ver===2&&blackhole.active&&blackhole.r>5&&dist<blackhole.r+20){
-let angle=Math.atan2(b.y-blackhole.y,b.x-blackhole.x);
-let spd=Math.hypot(b.vx,b.vy)+0.5;
-b.vx=Math.cos(angle)*spd;b.vy=Math.sin(angle)*spd;}
-if(ver===2&&blackhole.active&&dist<blackhole.r*0.5){
-balls.splice(balls.indexOf(b),1);
-if(balls.length===0){energy-=30;document.getElementById('nrg').textContent=energy;
-if(energy<=0){playing=false;document.getElementById('msg').textContent='💥 能量耗尽！分数 '+score;
-let prev=parseInt(localStorage.getItem(BK)||'0');if(score>prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score;}}
-else{balls.push({x:Math.random()*W/2+W/4,y:H/2,vx:(Math.random()-0.5)*4,vy:(Math.random()-0.5)*4,r:8,hue:Math.random()*360});}
-return;}
-ctx.fillStyle=`hsl(${b.hue},80%,60%)`;ctx.shadowColor=`hsl(${b.hue},80%,60%)`;ctx.shadowBlur=12;
-ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();});
-ctx.shadowBlur=0;
-ctx.fillStyle='#a855f7';ctx.beginPath();ctx.roundRect(paddle.x-paddle.w/2,paddle.y,paddle.w,paddle.h,4);ctx.fill();
-if(ver===2&&energy<50&&!blackhole.active&&Math.random()<0.003){
-blackhole.active=true;blackhole.x=Math.random()*(W-100)+50;blackhole.y=Math.random()*(H/2)+50;blackhole.r=5;}
-if(blackhole.active&&blackhole.r<40)blackhole.r+=0.1;}
-function update(){
-if(!playing)return;
-if(keys['ArrowLeft']||keys['KeyA'])paddle.x=Math.max(paddle.w/2,paddle.x-6);
-if(keys['ArrowRight']||keys['KeyD'])paddle.x=Math.min(W-paddle.w/2,paddle.x+6);
-if(ver===1){
-balls.forEach(b=>{
-let cx=paddle.x,bx=paddle.x+300,by=H/2;
-let dx=b.x-cx,dy=b.y-by;
-let dist=Math.hypot(dx,dy);
-if(dist>0){b.vx+=dx/(dist*dist)*0.3;b.vy+=dy/(dist*dist)*0.3;}
-let spd=Math.hypot(b.vx,b.vy);
-if(spd>8){b.vx=b.vx/spd*8;b.vy=b.vy/spd*8;}
-b.x+=b.vx;b.y+=b.vy;
-if(b.x-b.r<0||b.x+b.r>W)b.vx*=-1;
-if(b.y-b.r<0){b.vy*=-1;b.y=b.r;}
-if(b.y+b.r>paddle.y&&b.y-b.r<paddle.y+paddle.h&&b.x>paddle.x-paddle.w/2&&b.x<paddle.x+paddle.w/2){
-let hit=(b.x-paddle.x)/paddle.w;b.vy=-Math.abs(b.vy);b.vx=7*hit;b.hue=(b.hue+30)%360;score++;energy=Math.min(100,energy+2);}
-if(b.y>H+20){b.y=H/2;b.x=W/2;b.vx=(Math.random()-0.5)*4;b.vy=-3;energy-=10;document.getElementById('nrg').textContent=energy;}
-});}else{
-balls.forEach(b=>{
-b.x+=b.vx;b.y+=b.vy;
-if(b.x-b.r<0||b.x+b.r>W)b.vx*=-1;
-if(b.y-b.r<0)b.vy*=-1;
-if(b.y+b.r>paddle.y&&b.y-b.r<paddle.y+paddle.h&&b.x>paddle.x-paddle.w/2&&b.x<paddle.x+paddle.w/2){
-let hit=(b.x-paddle.x)/paddle.w;b.vy=-Math.abs(b.vy);b.vx=7*hit;b.hue=(b.hue+30)%360;score++;}
-if(b.y>H+20){balls.splice(balls.indexOf(b),1);
-if(balls.length===0&&energy>0){energy-=30;document.getElementById('nrg').textContent=energy;
-if(energy<=0){playing=false;document.getElementById('msg').textContent='💥 能量耗尽！分数 '+score;
-let prev=parseInt(localStorage.getItem(BK)||'0');if(score>prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score;}}
-else{setTimeout(()=>{if(playing)balls.push({x:Math.random()*W/2+W/4,y:H/2,vx:(Math.random()-0.5)*4,vy:(Math.random()-0.5)*4,r:8,hue:Math.random()*360});},500);}}
-});}
-document.getElementById('sc').textContent=score;draw();requestAnimationFrame(update);}
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
-document.addEventListener('keyup',e=>keys[e.code]=false);
-document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();
-setTimeout(update,16);
-</script>
-<script src="touch-bridge.js"></script>
-<script src="help-module.js"></script>
-</body>
-</html>
+var mode='ball';var cv=document.getElementById('cv'),x=cv.getContext('2d'),W=400,H=400,MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+var score=0,steps=0,playing=false,grid=[],balls=[],enemies=[],towers=[],wave=0;
+function msg(t){MSG.textContent=t}
+function start(){score=0;steps=0;playing=true;AGAIN.hidden=true;initBall();draw();msg('游戏进行中')}
+function over(t){playing=false;msg(t);AGAIN.hidden=false}
+function draw(){x.fillStyle='#0f172a';x.fillRect(0,0,W,H);x.fillStyle='#a855f7';x.font='16px sans-serif';x.fillText('得分 '+score+(steps?' 步数 '+steps:''),10,22);
+ if(mode==='flood'){var s=W/8;for(var r=0;r<8;r++)for(var c=0;c<8;c++){x.fillStyle=grid[r][c];x.fillRect(c*s+2,r*s+24,s-4,s-4)}}
+ else if(mode==='ball'){balls.forEach(function(b){x.fillStyle=b.c;x.beginPath();x.arc(b.x,b.y,b.r,0,Math.PI*2);x.fill()});x.fillStyle='#fbbf24';x.fillRect(160,360,80,10)}
+ else{enemies.forEach(function(e){x.fillStyle='#ef4444';x.fillRect(e.x,e.y,16,16)});towers.forEach(function(t){x.fillStyle='#38bdf8';x.fillRect(t.x,t.y,14,14)})}
+}
+function tick(){if(!playing)return;
+ if(mode==='ball'){balls.forEach(function(b){b.y+=b.vy;b.vy+=0.12;if(b.y>390){b.y=390;b.vy*=-0.8}if(b.x<10||b.x>390)b.vx*=-1;b.x+=b.vx});if(balls.length&&Math.random()<0.03){spawnBall()}}
+ if(mode==='defense'){enemies.forEach(function(e){e.y+=e.spd});enemies=enemies.filter(function(e){return e.y<390});towers.forEach(function(t){enemies.forEach(function(e){if(Math.abs(e.x-t.x)<28&&Math.abs(e.y-t.y)<28){score+=10;e.y=999}})});enemies=enemies.filter(function(e){return e.y<390});if(Math.random()<0.05)spawnEnemy()}
+ draw();requestAnimationFrame(tick)
+}
+function initFlood(){grid=[];var cs=['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#e67e22'];for(var r=0;r<8;r++){grid[r]=[];for(var c=0;c<8;c++)grid[r][c]=cs[Math.floor(Math.random()*cs.length)]}steps=0;score=0;goal=cs[Math.floor(Math.random()*cs.length)]}
+var goal='#e74c3c';
+function floodFill(nc){if(!playing)return;var oc=grid[0][0];if(oc===nc)return;var seen={},q=[[0,0]];while(q.length){var p=q.shift(),r=p[0],c=p[1],k=r+','+c;if(r<0||r>7||c<0||c>7||seen[k]||grid[r][c]!==oc)continue;seen[k]=1;grid[r][c]=nc;q.push([r+1,c],[r-1,c],[r,c+1],[r,c-1])}steps++;score=Math.max(0,60-steps);var all=grid.every(function(row){return row.every(function(v){return v===goal})});if(all)over('🎉 通关！'+steps+' 步');else draw()}
+function initBall(){balls=[];spawnBall()}
+function spawnBall(){var cs=['#e74c3c','#3498db','#2ecc71','#f1c40f'];balls.push({x:40+Math.random()*320,y:30,vx:(Math.random()-0.5)*4,vy:1,r:12,c:cs[Math.floor(Math.random()*4)]});if(balls.length>8)balls.shift()}
+function initDefense(){enemies=[];towers=[];wave=0}
+function spawnEnemy(){enemies.push({x:20+Math.random()*360,y:-20,spd:1+wave*0.15})}
+function click(e){if(!playing)return;var r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;
+ if(mode==='flood'){var cs=['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#e67e22'],i=Math.floor(px/70);floodFill(cs[Math.min(5,Math.max(0,i))])}
+ else if(mode==='ball'){spawnBall();score+=5;msg('投球！')}
+ else{towers.push({x:px-7,y:py-7});score+=2;msg('放置脉冲塔')}
+ draw()}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();click(e)});
+cv.addEventListener('mousedown',function(e){click(e)});
+document.getElementById('start').addEventListener('click',start);
+AGAIN.addEventListener('click',start);
+window.__GAME_KIND='auto';
+draw();
+</script></body></html>

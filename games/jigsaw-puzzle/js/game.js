@@ -6,7 +6,7 @@ const H = Math.min(500, innerHeight - 20);
 canvas.width = W; canvas.height = H;
 
 const BEST_KEY = 'best-jigsaw-puzzle';
-let mode, size, tiles, moves, startTime, timerInterval, hintIdx, animId;
+let mode=0, size, tiles, moves, startTime, timerInterval, hintIdx, animId;
 
 const PATTERNS = [
   [[1,2,3],[4,5,6],[7,8,0]],

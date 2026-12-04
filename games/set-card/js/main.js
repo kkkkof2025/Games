@@ -2,10 +2,10 @@
   const ns = global.GameArcade || {};
   const GameRegistry = ns.GameRegistry;
   const GameHost = ns.GameHost;
-  const createSetV1 = ns;
-  const createSetV2 = ns;
+  const createSetV1 = ns.createSetV1;
+  const createSetV2 = ns.createSetV2;
 
-  if (!GameRegistry || !GameHost || !VO_CREATE_V1 || !VO_CREATE_V2) {
+  if (!GameRegistry || !GameHost || !createSetV1 || !createSetV2) {
     throw new Error('Scripts failed to load in correct order.');
   }
 
@@ -33,14 +33,14 @@
       name: 'SET图形 V1：经典模式',
       description: '从12张卡中找出SET(3张匹配卡)。',
       instructions: '每张卡有4个属性(数量/颜色/形状/纹理)，3张卡每个属性全同或全异即为SET。',
-      create: function create() { return VO_CREATE_V1(); }
+      create: function create() { return createSetV1(); }
     })
     .register({
       id: 'set-card-v2',
       name: 'SET图形 V2：极速模式',
       description: '60秒极速挑战，找出尽可能多的SET！',
       instructions: '速度加快，60秒内找出的SET越多越好。',
-      create: function create() { return VO_CREATE_V2(); }
+      create: function create() { return createSetV2(); }
     });
 
   const host = new GameHost(elements);

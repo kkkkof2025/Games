@@ -25,6 +25,7 @@
     function mount(options) {
       canvas = options.canvas;
       ctx = canvas.getContext('2d');
+      if(typeof handleClick==='function')canvas.addEventListener('click',handleClick);
       setHud = options.setHud;
       setStatus = options.setStatus;
       width = canvas.width;
@@ -256,7 +257,6 @@
       document.removeEventListener('keydown', handleKey);
     }
 
-    canvas.addEventListener('click', handleClick);
     document.addEventListener('keydown', handleKey);
 
     return { mount, start, togglePause, restart, destroy };

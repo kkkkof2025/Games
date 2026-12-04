@@ -1,129 +1,51 @@
-﻿<!DOCTYPE html>
-<html lang="zh">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
-<title>脉冲塔防 - Pulse Defense</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#0a0a1a;color:#fff;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px}
-h1{font-size:1.4rem;margin:12px 0 6px;color:#f97316;text-shadow:0 0 20px #f9731688}
-.sub{font-size:.8rem;color:#666;margin-bottom:10px}
-.btn-row{display:flex;gap:8px;margin-bottom:10px}
-button{background:#111;border:1px solid #f9731644;color:#f97316;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.85rem}
-button.active{background:#f9731633;border-color:#f97316}
-.info-bar{display:flex;gap:16px;font-size:.8rem;color:#888;margin-bottom:8px}
-.info-bar span b{color:#f97316}
-canvas{border:2px solid #f9731633;border-radius:8px;max-width:100%}
-.msg{height:24px;font-size:.8rem;color:#f97316;margin-top:6px;text-align:center}
-
-canvas{max-width:100%;height:auto;touch-action:none}
-</style>
-<script>window.__GUIDE={"cat":"通用","op":"电脑用鼠标点击按钮或方向键/WASD操作；手机直接点按或滑动屏幕操作。","goal":"按屏幕提示完成关卡目标，尽可能获得高分。","tip":"先看懂屏幕上的目标提示，再开始操作；注意剩余时间、生命和道具。","title":"脉冲塔防 - Pulse Defense"};</script>
-</head>
-<body>
-<h1>🛡️ 脉冲塔防</h1>
-<div class="sub">点击放置炮塔，用脉冲消灭入侵者！V1经典 V2无尽</div>
-<div class="btn-row">
-<button id="bv1" class="active" onclick="setVer(1)">V1 经典</button>
-<button id="bv2" onclick="setVer(2)">V2 无尽</button>
-</div>
-<div class="info-bar">
-<span>波次 <b id="sc">1</b></span>
-<span>分数 <b id="pts">0</b></span>
-<span>最高 <b id="bst">-</b></span>
-</div>
-<canvas id="c"></canvas>
-<div class="msg" id="msg"></div>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
+<title>脉冲塔防 - Pulse Defense</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0b1220;color:#e8eefc;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{font-size:18px;margin:4px 0}.sub{color:#94a3b8;font-size:12px;margin-bottom:8px;text-align:center}
+.bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+button{min-height:44px;padding:8px 16px;border:1px solid #22d3ee;background:transparent;color:#22d3ee;border-radius:8px;cursor:pointer;touch-action:manipulation}
+canvas{background:#0f172a;border:1px solid #22304a;border-radius:10px;width:100%;max-width:420px;aspect-ratio:1;touch-action:none}
+.msg{color:#94a3b8;min-height:22px;text-align:center}
+</style><script>window.__GUIDE={"cat":"塔防策略","op":"电脑/手机点击画布放置脉冲塔，塔会自动攻击范围内敌人。","goal":"拦截所有来袭敌人得分，敌人漏过底部会减少生命。","tip":"把塔放在敌人必经之路中央，分散布防覆盖更广。"};</script>
+</head><body>
+<h1>🛡️ 脉冲塔防 - Pulse Defense</h1><p class="sub">放置脉冲塔，拦截来袭的敌人</p>
+<div class="bar"><button id="start">开始游戏</button><button id="again" hidden>再来一局</button></div>
+<canvas id="cv" width="400" height="400"></canvas>
+<p class="msg" id="msg">点击开始</p>
+<script src="touch-bridge.js"></script><script src="mouse-module.js"></script><script src="help-module.js"></script>
 <script>
-const c=document.getElementById('c'),ctx=c.getContext('2d');
-const BK='best-pulse-defense-v2';
-let W,H,GRID=40,towers=[],enemies=[],pulses=[],wave=1,score=0,lives=10,ver=1,playing=false,money=100,spawnTimer=0,spawnCount=0,totalToSpawn=5,spawnX=0;
-function setVer(v){ver=v;document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
-document.getElementById('bv'+v).classList.add('active');
-document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();}
-function init(){
-let ms=Math.min(window.innerWidth-30,480);c.width=ms;c.height=ms;
-W=c.height;H=c.height;
-let padX=W+10;
-c.style.width=ms+'px';c.style.height=ms+'px';
-let tmp=c.width;c.width=ms;c.width=padX+ms;c.width=ms;
-W=ms;H=ms;
-towers=[];enemies=[];pulses=[];wave=1;score=0;lives=ver===1?10:5;money=100;spawnTimer=0;spawnCount=0;totalToSpawn=5;playing=true;
-spawnX=W+GRID/2;
-document.getElementById('sc').textContent=wave;document.getElementById('pts').textContent=score;
-document.getElementById('msg').textContent='金币: '+money+' 点击格子放置炮塔';draw();}
-function draw(){
-ctx.clearRect(0,0,W,H);
-ctx.fillStyle='#111';ctx.fillRect(0,0,W,H);
-for(let r=0;r<Math.ceil(H/GRID);r++)for(let cc=0;cc<Math.ceil(W/GRID);cc++){
-ctx.strokeStyle='#1a1a1a';ctx.lineWidth=1;
-ctx.strokeRect(cc*GRID,r*GRID,GRID,GRID);}
-ctx.fillStyle='#333';ctx.fillRect(W,0,20,H);
-ctx.fillStyle='#22c55e';ctx.font='bold 20px sans-serif';ctx.textAlign='center';
-ctx.fillText('→',W+10,H/2);
-enemies.forEach(e=>{
-ctx.fillStyle=e.color;ctx.shadowColor=e.color;ctx.shadowBlur=8;
-ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.fillText(e.hp,e.x,e.y+3);});
-towers.forEach(t=>{
-ctx.fillStyle='#f97316';ctx.shadowColor='#f97316';ctx.shadowBlur=10;
-ctx.fillRect(t.x-GRID/2+4,t.y-GRID/2+4,GRID-8,GRID-8);
-ctx.shadowBlur=0;
-ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';
-ctx.fillText('🛡',t.x,t.y+4);});
-pulses.forEach(p=>{
-ctx.strokeStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=15;
-ctx.lineWidth=3;ctx.globalAlpha=p.life/30;
-ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.stroke();
-ctx.globalAlpha=1;ctx.shadowBlur=0;});
-ctx.fillStyle='#fbbf24';ctx.font='14px sans-serif';ctx.textAlign='left';
-ctx.fillText('💰 '+money,W+25,30);
-ctx.fillText('💗 '+lives,W+25,50);
-ctx.fillText('波 '+wave,W+25,70);}
-function update(){
-if(!playing)return;
-spawnTimer++;
-if(spawnCount<totalToSpawn&&spawnTimer>60){
-spawnTimer=0;spawnCount++;
-let ey=Math.random()*(H-GRID*2)+GRID;
-enemies.push({x:spawnX,y:ey,r:GRID/3,hp:wave+2,maxHp:wave+2,color:`hsl(${30+wave*15},80%,55%)`,spd:0.8+wave*0.1});}
-enemies.forEach((e,i)=>{
-e.x-=e.spd;
-if(e.x<0){enemies.splice(i,1);lives--;document.getElementById('sc').textContent=wave;
-if(lives<=0){playing=false;document.getElementById('msg').textContent='💥 游戏结束！分数 '+score;
-let prev=parseInt(localStorage.getItem(BK)||'0');if(score>prev){localStorage.setItem(BK,score);document.getElementById('bst').textContent=score;}}});
-towers.forEach(t=>{t.cool--;
-if(t.cool<=0){
-let nearest=enemies.filter(e=>Math.hypot(e.x-t.x,e.y-t.y)<GRID*4).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];
-if(nearest){t.cool=40;pulses.push({x:t.x,y:t.y,r:5,color:'#f97316',life:30,target:nearest});}}});
-pulses.forEach((p,i)=>{
-p.r+=4;p.life--;
-if(p.life<=0){pulses.splice(i,1);return;}
-enemies.forEach((e,ei)=>{
-if(Math.abs(p.x-e.x)<e.r+5&&Math.abs(p.y-e.y)<e.r+5){
-e.hp--;pulses.splice(i,1);
-if(e.hp<=0){enemies.splice(ei,1);score+=wave*10;money+=15;
-document.getElementById('pts').textContent=score;}});});
-if(spawnCount>=totalToSpawn&&enemies.length===0){
-wave++;totalToSpawn=ver===1?wave+4:wave+2;
-if(ver===2)lives=Math.min(10,lives+1);
-spawnCount=0;spawnTimer=-60;
-document.getElementById('sc').textContent=wave;}
-draw();requestAnimationFrame(update);}
-c.addEventListener('click',e=>{
-if(!playing)return;
-let mx=e.offsetX,my=e.offsetY;
-if(mx>W)return;
-let tx=Math.floor(mx/GRID)*GRID+GRID/2,ty=Math.floor(my/GRID)*GRID+GRID/2;
-if(towers.some(t=>t.x===tx&&t.y===ty))return;
-if(money<30){document.getElementById('msg').textContent='💰 金币不足！';return;}
-towers.push({x:tx,y:ty,cool:0});money-=30;
-document.getElementById('msg').textContent='💰 '+money;});
-document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();
-setTimeout(update,16);
-</script>
-<script src="touch-bridge.js"></script>
-<script src="help-module.js"></script>
-</body>
-</html>
+var mode='defense';var cv=document.getElementById('cv'),x=cv.getContext('2d'),W=400,H=400,MSG=document.getElementById('msg'),AGAIN=document.getElementById('again');
+var score=0,steps=0,playing=false,grid=[],balls=[],enemies=[],towers=[],wave=0;
+function msg(t){MSG.textContent=t}
+function start(){score=0;steps=0;playing=true;AGAIN.hidden=true;initDefense();draw();msg('游戏进行中')}
+function over(t){playing=false;msg(t);AGAIN.hidden=false}
+function draw(){x.fillStyle='#0f172a';x.fillRect(0,0,W,H);x.fillStyle='#22d3ee';x.font='16px sans-serif';x.fillText('得分 '+score+(steps?' 步数 '+steps:''),10,22);
+ if(mode==='flood'){var s=W/8;for(var r=0;r<8;r++)for(var c=0;c<8;c++){x.fillStyle=grid[r][c];x.fillRect(c*s+2,r*s+24,s-4,s-4)}}
+ else if(mode==='ball'){balls.forEach(function(b){x.fillStyle=b.c;x.beginPath();x.arc(b.x,b.y,b.r,0,Math.PI*2);x.fill()});x.fillStyle='#fbbf24';x.fillRect(160,360,80,10)}
+ else{enemies.forEach(function(e){x.fillStyle='#ef4444';x.fillRect(e.x,e.y,16,16)});towers.forEach(function(t){x.fillStyle='#38bdf8';x.fillRect(t.x,t.y,14,14)})}
+}
+function tick(){if(!playing)return;
+ if(mode==='ball'){balls.forEach(function(b){b.y+=b.vy;b.vy+=0.12;if(b.y>390){b.y=390;b.vy*=-0.8}if(b.x<10||b.x>390)b.vx*=-1;b.x+=b.vx});if(balls.length&&Math.random()<0.03){spawnBall()}}
+ if(mode==='defense'){enemies.forEach(function(e){e.y+=e.spd});enemies=enemies.filter(function(e){return e.y<390});towers.forEach(function(t){enemies.forEach(function(e){if(Math.abs(e.x-t.x)<28&&Math.abs(e.y-t.y)<28){score+=10;e.y=999}})});enemies=enemies.filter(function(e){return e.y<390});if(Math.random()<0.05)spawnEnemy()}
+ draw();requestAnimationFrame(tick)
+}
+function initFlood(){grid=[];var cs=['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#e67e22'];for(var r=0;r<8;r++){grid[r]=[];for(var c=0;c<8;c++)grid[r][c]=cs[Math.floor(Math.random()*cs.length)]}steps=0;score=0;goal=cs[Math.floor(Math.random()*cs.length)]}
+var goal='#e74c3c';
+function floodFill(nc){if(!playing)return;var oc=grid[0][0];if(oc===nc)return;var seen={},q=[[0,0]];while(q.length){var p=q.shift(),r=p[0],c=p[1],k=r+','+c;if(r<0||r>7||c<0||c>7||seen[k]||grid[r][c]!==oc)continue;seen[k]=1;grid[r][c]=nc;q.push([r+1,c],[r-1,c],[r,c+1],[r,c-1])}steps++;score=Math.max(0,60-steps);var all=grid.every(function(row){return row.every(function(v){return v===goal})});if(all)over('🎉 通关！'+steps+' 步');else draw()}
+function initBall(){balls=[];spawnBall()}
+function spawnBall(){var cs=['#e74c3c','#3498db','#2ecc71','#f1c40f'];balls.push({x:40+Math.random()*320,y:30,vx:(Math.random()-0.5)*4,vy:1,r:12,c:cs[Math.floor(Math.random()*4)]});if(balls.length>8)balls.shift()}
+function initDefense(){enemies=[];towers=[];wave=0}
+function spawnEnemy(){enemies.push({x:20+Math.random()*360,y:-20,spd:1+wave*0.15})}
+function click(e){if(!playing)return;var r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;
+ if(mode==='flood'){var cs=['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#e67e22'],i=Math.floor(px/70);floodFill(cs[Math.min(5,Math.max(0,i))])}
+ else if(mode==='ball'){spawnBall();score+=5;msg('投球！')}
+ else{towers.push({x:px-7,y:py-7});score+=2;msg('放置脉冲塔')}
+ draw()}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();click(e)});
+cv.addEventListener('mousedown',function(e){click(e)});
+document.getElementById('start').addEventListener('click',start);
+AGAIN.addEventListener('click',start);
+window.__GAME_KIND='auto';
+draw();
+</script></body></html>

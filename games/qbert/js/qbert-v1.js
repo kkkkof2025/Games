@@ -2,7 +2,7 @@
  * Q*bert V1 - Classic Mode
  * 经典Q*bert：跳跃改变方块颜色，避开敌人
  */
-(function createQbertV1(global) {
+window.createQbertV1=(function createQbertV1(global) {
   const CANVAS_WIDTH = 960;
   const CANVAS_HEIGHT = 540;
   

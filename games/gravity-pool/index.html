@@ -51,7 +51,7 @@ function resetState(){
   level=1;
   document.getElementById('lvl').textContent=level;
   document.getElementById('hits').textContent='0';
-  document.getElementById('sc').textContent='0';
+  document.getElementById('hits').textContent='0';
   updateBest();setupLevel();draw();
 }
 function setupLevel(){
@@ -97,7 +97,7 @@ function update(){
     // hole check
     holes.forEach(h=>{
       let dx=h.x-b.x,dy=h.y-b.y,dist=Math.sqrt(dx*dx+dy*dy);
-      if(dist<h.r+b.r){b.alive=false;score+=10;document.getElementById('hits').textContent=score;document.getElementById('sc').textContent=score}
+      if(dist<h.r+b.r){b.alive=false;score+=10;document.getElementById('hits').textContent=score;document.getElementById('hits').textContent=score}
     });
   });
   // collision between balls

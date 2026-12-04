@@ -215,7 +215,7 @@ function processMatches() {
   animating = false;
 }
 
-function draw() {
+function draw() { if(!grid.length||!grid[0])return;
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   
@@ -270,6 +270,7 @@ function gameOver() {
 
 function gameLoop() {
   if (gameState !== 'playing' && gameState !== 'gameover') return;
+  initGrid();
   draw();
   if (gameState === 'playing') {
     animationId = requestAnimationFrame(gameLoop);

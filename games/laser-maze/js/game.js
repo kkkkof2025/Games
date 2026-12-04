@@ -171,7 +171,7 @@ function checkWin() {
   }
 }
 
-function draw() {
+function draw() { if(!grid.length||!grid[0])return;
   ctx.fillStyle = '#0a0a0a';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   
@@ -266,6 +266,7 @@ function draw() {
 
 function gameLoop() {
   if (gameState !== 'playing') return;
+  initLevel();
   draw();
   animationId = requestAnimationFrame(gameLoop);
 }

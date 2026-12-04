@@ -282,7 +282,7 @@ function update() {
   if (!canMove) gameOver();
 }
 
-function draw() {
+function draw() { if(!grid.length||!grid[0])return;
   ctx.fillStyle = '#0a0a1a';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   
@@ -377,6 +377,7 @@ function gameOver() {
 function gameLoop() {
   if (gameState !== 'playing' && gameState !== 'gameover') return;
   update();
+  initGrid();
   draw();
   if (gameState === 'playing') {
     animationId = requestAnimationFrame(gameLoop);

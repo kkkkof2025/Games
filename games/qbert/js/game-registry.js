@@ -39,3 +39,11 @@
   global.QbertArcade = global.QbertArcade || {};
   global.QbertArcade.GameRegistry = GameRegistry;
 })(window);
+
+
+// namespace fix: v1/v2 未导出 create 函数
+(function(){ var n=window.QbertArcade||{};
+  if(window.createQbertV1) n.createQbertV1=window.createQbertV1;
+  if(window.createQbertV2) n.createQbertV2=window.createQbertV2;
+  window.QbertArcade=n;
+})();
