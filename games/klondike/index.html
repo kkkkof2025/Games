@@ -19,6 +19,7 @@ button:disabled{opacity:.4;cursor:default}
 canvas{border:2px solid #ffd70033;border-radius:6px;touch-action:none;max-width:98vw}
 .msg{height:18px;font-size:.68rem;color:#ffd700;margin-top:3px;text-align:center}
 </style>
+<script>window.__GUIDE={"cat":"棋牌","op":"电脑用鼠标点击选子、落子或出牌；手机点按对应位置操作。","goal":"按各自规则战胜对手或完成牌型，逐步积累分数。","tip":"先理解胜负规则再落子；注意对手的可能回应，优先保证自己不败再求胜。","title":"🃏 纸牌接龙经典"};</script>
 </head>
 <body>
 <h1>🃏 纸牌接龙经典</h1>
@@ -148,5 +149,6 @@ c.addEventListener('dblclick',e=>{if(gameOver)return;let rect=c.getBoundingClien
   else if(hit&&hit.type==='tableau'&&tableaus[hit.col].length>0)autoPlace(tableaus[hit.col][tableaus[hit.col].length-1],'t',hit.col)})
 window.addEventListener('resize',resetState);resetState();
 </script>
+<script src="help-module.js"></script>
 </body>
 </html>

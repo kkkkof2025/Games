@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5"><title>打字游戏系列</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css"></head>
+<link rel="stylesheet" href="css/site.css"><script>window.__GUIDE={"cat":"文字输入","op":"电脑直接敲键盘输入答案并按回车提交；手机点击输入框唤出虚拟键盘，输入后点\"确认/提交\"。 本作 specifics：输入单词后按回车 输入句子后按空格","goal":"在限定时间内准确输入屏幕给出的单词或数字，正确率与速度决定得分。","tip":"看清再打，注意大小写及易混字符（如0与O、1与l）；打错立即用退格键删除重输。","title":"打字游戏系列"};</script>
+</head>
 <body><div class="grain"></div><div class="app-shell">
 <header class="topbar"><div><p class="eyebrow">Typing Master</p><h1>打字游戏系列</h1></div><p class="subtitle">V1单词模式与V2句子模式，提升打字速度！</p></header>
 <main class="layout"><aside class="library-panel"><h2>版本选择</h2><div id="game-list" class="game-list" role="list"></div></aside>
@@ -12,4 +13,5 @@
 <div class="hud"><div class="hud-item"><span>得分</span><strong id="score-value">0</strong></div><div class="hud-item"><span>正确</span><strong id="lives-value">0</strong></div><div class="hud-item"><span>速度</span><strong id="level-value">-</strong></div><div class="hud-item"><span>状态</span><strong id="state-value">空闲</strong></div></div>
 <p id="status-text" class="status-text">准备就绪</p><p id="instruction-text" class="instruction-text"></p></section></main></div>
 <script src="js/game-registry.js"></script><script src="js/game-host.js"></script><script src="js/typing-v1.js"></script><script src="js/typing-v2.js"></script><script src="js/main.js"></script><script src="touch-bridge.js"></script>
+<script src="help-module.js"></script>
 </body></html>

@@ -5,7 +5,8 @@
 h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
 button{border:1px solid #10b981;background:transparent;color:#10b981;border-radius:8px;padding:6px 14px;cursor:pointer}
 .msg{color:#94a3b8;min-height:22px}
-</style></head><body>
+</style><script>window.__GUIDE={"cat":"配对消除","op":"电脑用鼠标依次点击两个相同图案配对（或点选相邻方块交换成三连）；手机直接点按或滑动交换。","goal":"按规则完成配对或三连消除，在限定步数/时间内清空盘面或达到目标分数。","tip":"优先消除阻挡通路或深层的图案；三连类先找能触发连锁的组合；配对类先消上层和边缘。","title":"找茬记忆"};</script>
+</head><body>
 <h1>☕ 找茬记忆</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
 <button onclick="restart()">重新开始</button>
 <canvas id="cv" width="360" height="400" tabindex="0"></canvas>
@@ -23,4 +24,5 @@ function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AG
 cv.onclick=e=>{if(!target||left<=0)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<30){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}};
 
 restart();
-</script></body></html>
+</script><script src="help-module.js"></script>
+</body></html>

@@ -19,6 +19,7 @@ button:disabled{opacity:.4;cursor:default}
 canvas{border:2px solid #e9456033;border-radius:6px;touch-action:none}
 .msg{height:20px;font-size:.72rem;color:#e94560;margin-top:3px;text-align:center}
 </style>
+<script>window.__GUIDE={"cat":"扫雷","op":"电脑左键点击翻开格子、右键插旗标记；手机轻点翻开、长按插旗。","goal":"依据数字推理雷的位置，翻开全部安全格即获胜；点到雷立即失败。","tip":"数字表示其周围8格内的雷数；先翻确定安全的格子，仅在确信是雷时插旗，用已翻开的数字交叉排除。","title":"💣 扫雷竞速"};</script>
 </head>
 <body>
 <h1>💣 扫雷竞速</h1>
@@ -147,5 +148,6 @@ c.addEventListener('touchmove',()=>{if(touchTimer&&touchTimer!=='flagged')clearT
 
 window.addEventListener('resize',resetState);resetState();
 </script>
+<script src="help-module.js"></script>
 </body>
 </html>

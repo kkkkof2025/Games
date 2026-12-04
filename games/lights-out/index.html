@@ -19,6 +19,7 @@ select{background:#111;border:1px solid #00ffcc44;color:#00ffcc;padding:6px 10px
 canvas{border:2px solid #00ffcc33;border-radius:8px;max-width:100%}
 .msg{height:24px;font-size:.8rem;color:#00ffcc;margin-top:6px;text-align:center}
 </style>
+<script>window.__GUIDE={"cat":"通用","op":"电脑用鼠标点击按钮或方向键/WASD操作；手机直接点按或滑动屏幕操作。","goal":"按屏幕提示完成关卡目标，尽可能获得高分。","tip":"先看懂屏幕上的目标提示，再开始操作；注意剩余时间、生命和道具。","title":"灭灯游戏 - Lights Out"};</script>
 </head>
 <body>
 <h1>💡 灭灯游戏</h1>
@@ -75,5 +76,6 @@ if(sc>prev){localStorage.setItem(BK,sc);document.getElementById('bst').textConte
 lvl++;setTimeout(init,1500);}});
 document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';init();
 </script>
+<script src="help-module.js"></script>
 </body>
 </html>

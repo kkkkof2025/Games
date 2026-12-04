@@ -5,7 +5,8 @@
 h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
 .bar{display:flex;gap:8px;margin:8px 0}button{border:1px solid #ef4444;background:transparent;color:#ef4444;border-radius:8px;padding:6px 14px;cursor:pointer}
 .msg{color:#94a3b8;min-height:22px}
-</style></head><body>
+</style><script>window.__GUIDE={"cat":"棋牌","op":"电脑用鼠标点击选子、落子或出牌；手机点按对应位置操作。","goal":"按各自规则战胜对手或完成牌型，逐步积累分数。","tip":"先理解胜负规则再落子；注意对手的可能回应，优先保证自己不败再求胜。","title":"高低猜牌"};</script>
+</head><body>
 <h1>🃏 高低猜牌</h1>
 <p class="msg">纯静态小游戏 · 鼠标/触屏操作，方向键亦可</p>
 <div class="bar"><button onclick="restart()">重新开始</button></div>
@@ -26,4 +27,5 @@ function over(){target=null;frame();document.getElementById('msg').textContent='
 cv.onclick=e=>{if(!target||left<=0)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
  if(Math.hypot(x-target.x,y-target.y)<30){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}};
 restart();
-</script></body></html>
+</script><script src="help-module.js"></script>
+</body></html>

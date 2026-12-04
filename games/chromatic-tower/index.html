@@ -18,6 +18,7 @@ button.active{background:#ff6b6b33;border-color:#ff6b6b}
 canvas{border:2px solid #ff6b6b33;border-radius:6px;touch-action:none;max-width:98vw}
 .msg{height:20px;font-size:.7rem;color:#ff6b6b;margin-top:3px;text-align:center}
 </style>
+<script>window.__GUIDE={"cat":"通用","op":"电脑用鼠标点击按钮或方向键/WASD操作；手机直接点按或滑动屏幕操作。","goal":"按屏幕提示完成关卡目标，尽可能获得高分。","tip":"先看懂屏幕上的目标提示，再开始操作；注意剩余时间、生命和道具。","title":"🗼 色彩之塔"};</script>
 </head>
 <body>
 <h1>🗼 色彩之塔</h1>
@@ -95,5 +96,6 @@ c.addEventListener('click',()=>placeBlock());
 c.addEventListener('touchstart',e=>{e.preventDefault();placeBlock()},{passive:false});
 window.addEventListener('resize',resetState);resetState();
 </script>
+<script src="help-module.js"></script>
 </body>
 </html>

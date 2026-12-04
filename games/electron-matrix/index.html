@@ -18,6 +18,7 @@ button.active{background:#39ff1433;border-color:#39ff14}
 canvas{border:2px solid #39ff1433;border-radius:4px;max-width:100%;touch-action:none;image-rendering:pixelated}
 .msg{height:20px;font-size:.72rem;color:#39ff14;margin-top:4px;text-align:center;font-family:'Courier New',monospace}
 </style>
+<script>window.__GUIDE={"cat":"通用","op":"电脑用鼠标点击按钮或方向键/WASD操作；手机直接点按或滑动屏幕操作。","goal":"按屏幕提示完成关卡目标，尽可能获得高分。","tip":"先看懂屏幕上的目标提示，再开始操作；注意剩余时间、生命和道具。","title":"电子矩阵"};</script>
 </head>
 <body>
 <h1>⬡ 电子矩阵</h1>
@@ -148,5 +149,6 @@ c.addEventListener('touchmove',e=>{e.preventDefault();let r=c.getBoundingClientR
 document.getElementById('bst').textContent=localStorage.getItem(BK)||'-';
 resetState();
 </script>
+<script src="help-module.js"></script>
 </body>
 </html>

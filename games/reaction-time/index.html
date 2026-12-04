@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5"><title>反应测试系列</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css"></head>
+<link rel="stylesheet" href="css/site.css"><script>window.__GUIDE={"cat":"反应记忆","op":"电脑按提示顺序用鼠标点击方块或按对应按键；手机按提示顺序用手指点按。 本作 specifics：看到绿色马上点击鼠标 红=上 绿=右 蓝=下 黄=左","goal":"准确复现提示的顺序或位置，速度越快、正确率越高得分越高。","tip":"先记住完整序列再动手；分组记忆比死记硬背更有效；注意颜色与位置的对应关系。","title":"反应测试系列"};</script>
+</head>
 <body><div class="grain"></div><div class="app-shell">
 <header class="topbar"><div><p class="eyebrow">Reaction Test</p><h1>反应测试系列</h1></div><p class="subtitle">V1简单反应与V2选择反应，测试你的神经速度！</p></header>
 <main class="layout"><aside class="library-panel"><h2>版本选择</h2><div id="game-list" class="game-list" role="list"></div></aside>
@@ -12,4 +13,5 @@
 <div class="hud"><div class="hud-item"><span>次数</span><strong id="score-value">0</strong></div><div class="hud-item"><span>平均</span><strong id="lives-value">-</strong></div><div class="hud-item"><span>最快</span><strong id="level-value">-</strong></div><div class="hud-item"><span>状态</span><strong id="state-value">空闲</strong></div></div>
 <p id="status-text" class="status-text">准备就绪</p><p id="instruction-text" class="instruction-text"></p></section></main></div>
 <script src="js/game-registry.js"></script><script src="js/game-host.js"></script><script src="js/reaction-v1.js"></script><script src="js/reaction-v2.js"></script><script src="js/main.js"></script><script src="touch-bridge.js"></script>
+<script src="help-module.js"></script>
 </body></html>

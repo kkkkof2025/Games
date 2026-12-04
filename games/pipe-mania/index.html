@@ -18,6 +18,7 @@ button.active{background:#e6a23c33;border-color:#e6a23c}
 canvas{border:2px solid #e6a23c33;border-radius:6px;touch-action:none;max-width:98vw}
 .msg{height:20px;font-size:.7rem;color:#e6a23c;margin-top:3px;text-align:center}
 </style>
+<script>window.__GUIDE={"cat":"通用","op":"电脑用鼠标点击按钮或方向键/WASD操作；手机直接点按或滑动屏幕操作。","goal":"按屏幕提示完成关卡目标，尽可能获得高分。","tip":"先看懂屏幕上的目标提示，再开始操作；注意剩余时间、生命和道具。","title":"🔧 接水管"};</script>
 </head>
 <body>
 <h1>🔧 接水管</h1>
@@ -103,5 +104,6 @@ c.addEventListener('click',e=>{if(gameOver)return;let rect=c.getBoundingClientRe
 c.addEventListener('touchstart',e=>{e.preventDefault();let t=e.touches[0],rect=c.getBoundingClientRect();let cl=Math.floor((t.clientX-rect.left)/cellSz),r=Math.floor((t.clientY-rect.top)/cellSz);if(r>=0&&r<rows&&cl>=0&&cl<cols)rotatePipe(r,cl)},{passive:false});
 window.addEventListener('resize',resetState);resetState();
 </script>
+<script src="help-module.js"></script>
 </body>
 </html>

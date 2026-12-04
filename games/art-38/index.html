@@ -5,7 +5,8 @@
 h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
 button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
 .msg{color:#94a3b8;min-height:22px}
-</style></head><body>
+</style><script>window.__GUIDE={"cat":"迷宫镜像","op":"电脑用方向键或WASD移动角色；手机在屏幕上向对应方向滑动。","goal":"穿过迷宫，应对镜面世界的同步或反向机制，抵达终点过关。","tip":"行动前先观察镜像一侧的变化，进入反向区域时放慢速度，小步试探。","title":"笔触迷宫"};</script>
+</head><body>
 <h1>🎨 笔触迷宫</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
 <button onclick="restart()">重新开始</button>
 <canvas id="cv" width="360" height="400" tabindex="0"></canvas>
@@ -23,4 +24,5 @@ function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AG
 cv.onclick=e=>{if(!target||left<=0)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<30){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}};
 
 restart();
-</script></body></html>
+</script><script src="help-module.js"></script>
+</body></html>

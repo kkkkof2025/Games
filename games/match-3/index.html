@@ -25,6 +25,7 @@
   
 canvas{max-width:100%;height:auto;touch-action:none}
 </style>
+<script>window.__GUIDE={"cat":"配对消除","op":"电脑用鼠标依次点击两个相同图案配对（或点选相邻方块交换成三连）；手机直接点按或滑动交换。","goal":"按规则完成配对或三连消除，在限定步数/时间内清空盘面或达到目标分数。","tip":"优先消除阻挡通路或深层的图案；三连类先找能触发连锁的组合；配对类先消上层和边缘。","title":"消消乐系列"};</script>
 </head>
 <body>
   <div class="header">
@@ -75,5 +76,6 @@ document.getElementById('startBtn').addEventListener('click',()=>{gameRunning=tr
 resetGame();gameLoop();
   </script>
 <script src="touch-bridge.js"></script>
+<script src="help-module.js"></script>
 </body>
 </html>

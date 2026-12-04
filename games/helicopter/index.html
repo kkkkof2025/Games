@@ -23,6 +23,7 @@
     .btn:hover { transform: scale(1.05); }
     .instructions { background: rgba(0,0,0,0.4); padding: 10px 20px; border-radius: 10px; margin-top: 10px; font-size: 13px; color: #aaa; }
   </style>
+<script>window.__GUIDE={"cat":"飞行跳跃","op":"电脑按空格键或点击鼠标左键，使角色跳跃/拍翅一次；手机轻点屏幕任意位置拍翅。","goal":"控制点击节奏，让角色从障碍间隙中穿过，不撞管道、地面或顶部，飞得越远分越高。","tip":"保持均匀点击频率，临近障碍用轻点微调高度；撞击即结束，勿连续狂点导致撞顶。","title":"直升机系列"};</script>
 </head>
 <body>
   <div class="header">
@@ -70,5 +71,6 @@ document.querySelectorAll('.version-tab').forEach(t=>{t.addEventListener('click'
 document.getElementById('startBtn').addEventListener('click',()=>{gameRunning=true;resetGame();document.getElementById('overlay').classList.add('hidden');});
 gameLoop();
   </script>
+<script src="help-module.js"></script>
 </body>
 </html>

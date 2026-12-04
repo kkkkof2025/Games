@@ -5,7 +5,8 @@
 h1{font-size:18px;margin:4px 0}canvas{background:#0b1220;border:1px solid #22304a;border-radius:10px;max-width:100%;touch-action:none}
 button{border:1px solid #8b5cf6;background:transparent;color:#8b5cf6;border-radius:8px;padding:6px 14px;cursor:pointer}
 .msg{color:#94a3b8;min-height:22px}
-</style></head><body>
+</style><script>window.__GUIDE={"cat":"通用","op":"电脑用鼠标点击按钮或方向键/WASD操作；手机直接点按或滑动屏幕操作。","goal":"按屏幕提示完成关卡目标，尽可能获得高分。","tip":"先看懂屏幕上的目标提示，再开始操作；注意剩余时间、生命和道具。","title":"霓虹矩阵"};</script>
+</head><body>
 <h1>🎨 霓虹矩阵</h1><p class="msg">纯静态小游戏 · 鼠标/触屏操作</p>
 <button onclick="restart()">重新开始</button>
 <canvas id="cv" width="360" height="400" tabindex="0"></canvas>
@@ -23,4 +24,5 @@ function over(){target=null;frame();MSG.textContent='结束 · '+score+' 分';AG
 cv.onclick=e=>{if(!target||left<=0)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.hypot(x-target.x,y-target.y)<30){score+=10;place();frame();}else{score=Math.max(0,score-3);frame();}};
 
 restart();
-</script></body></html>
+</script><script src="help-module.js"></script>
+</body></html>

@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>脉冲捕捉系列</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css"></head>
+<link rel="stylesheet" href="css/site.css"><script>window.__GUIDE={"cat":"通用","op":"电脑用鼠标点击按钮或方向键/WASD操作；手机直接点按或滑动屏幕操作。 本作 specifics：接近目标圈时点击 点击对应的脉冲捕捉","goal":"按屏幕提示完成关卡目标，尽可能获得高分。","tip":"先看懂屏幕上的目标提示，再开始操作；注意剩余时间、生命和道具。","title":"脉冲捕捉系列"};</script>
+</head>
 <body><div class="grain"></div><div class="app-shell">
 <header class="topbar"><div><p class="eyebrow">Pulse Catch</p><h1>脉冲捕捉系列</h1></div><p class="subtitle">V1单脉冲与V2多脉冲，在最佳时机点击捕捉！</p></header>
 <main class="layout"><aside class="library-panel"><h2>版本选择</h2><div id="game-list" class="game-list" role="list"></div></aside>
@@ -11,4 +12,5 @@
 <div class="canvas-frame"><canvas id="game-canvas" width="960" height="540" aria-label="游戏画布"></canvas></div>
 <div class="hud"><div class="hud-item"><span>得分</span><strong id="score-value">0</strong></div><div class="hud-item"><span>关卡</span><strong id="lives-value">1</strong></div><div class="hud-item"><span>最高</span><strong id="level-value">0</strong></div><div class="hud-item"><span>状态</span><strong id="state-value">空闲</strong></div></div>
 <p id="status-text" class="status-text">准备就绪</p><p id="instruction-text" class="instruction-text"></p></section></main></div>
-<script src="js/game-registry.js"></script><script src="js/game-host.js"></script><script src="js/pulse-v1.js"></script><script src="js/pulse-v2.js"></script><script src="js/main.js"></script></body></html>
+<script src="js/game-registry.js"></script><script src="js/game-host.js"></script><script src="js/pulse-v1.js"></script><script src="js/pulse-v2.js"></script><script src="js/main.js"></script><script src="help-module.js"></script>
+</body></html>

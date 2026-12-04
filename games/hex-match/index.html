@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>六边形匹配系列</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css"></head>
+<link rel="stylesheet" href="css/site.css"><script>window.__GUIDE={"cat":"配对消除","op":"电脑用鼠标依次点击两个相同图案配对（或点选相邻方块交换成三连）；手机直接点按或滑动交换。 本作 specifics：点击旋转，相邻边同色 点击选中再点击相邻","goal":"按规则完成配对或三连消除，在限定步数/时间内清空盘面或达到目标分数。","tip":"优先消除阻挡通路或深层的图案；三连类先找能触发连锁的组合；配对类先消上层和边缘。","title":"六边形匹配系列"};</script>
+</head>
 <body><div class="grain"></div><div class="app-shell">
 <header class="topbar"><div><p class="eyebrow">Hex Match</p><h1>六边形匹配系列</h1></div><p class="subtitle">V1旋转匹配与V2滑动匹配，旋转六边形对齐颜色！</p></header>
 <main class="layout"><aside class="library-panel"><h2>版本选择</h2><div id="game-list" class="game-list" role="list"></div></aside>
@@ -11,4 +12,5 @@
 <div class="canvas-frame"><canvas id="game-canvas" width="960" height="540" aria-label="游戏画布"></canvas></div>
 <div class="hud"><div class="hud-item"><span>得分</span><strong id="score-value">0</strong></div><div class="hud-item"><span>关卡</span><strong id="lives-value">1</strong></div><div class="hud-item"><span>旋转</span><strong id="level-value">0</strong></div><div class="hud-item"><span>状态</span><strong id="state-value">空闲</strong></div></div>
 <p id="status-text" class="status-text">准备就绪</p><p id="instruction-text" class="instruction-text"></p></section></main></div>
-<script src="js/game-registry.js"></script><script src="js/game-host.js"></script><script src="js/hex-v1.js"></script><script src="js/hex-v2.js"></script><script src="js/main.js"></script></body></html>
+<script src="js/game-registry.js"></script><script src="js/game-host.js"></script><script src="js/hex-v1.js"></script><script src="js/hex-v2.js"></script><script src="js/main.js"></script><script src="help-module.js"></script>
+</body></html>

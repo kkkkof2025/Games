@@ -36,6 +36,7 @@ h1{font-size:clamp(20px,5vw,26px);margin-bottom:10px}
 .message.ok{color:var(--ok)}.message.err{color:var(--err)}
 .hint{font-size:12px;color:#64748b;text-align:center;margin-top:8px;max-width:420px;line-height:1.6}
 </style>
+<script>window.__GUIDE={"cat":"24点","op":"电脑点击四张牌把数字填入表达式框，再点运算符拼式（也可直接键盘输入），按回车或点提交；手机点牌和符号按键拼式后点提交。","goal":"用四张牌各一次，通过+−×÷和括号算出目标值（经典模式24，挑战模式随机目标限时）。","tip":"先凑整十或整百再乘除；优先尝试( a±b )×( c±d )的组合，四张牌必须都用且只用一次。","title":"24点"};</script>
 </head>
 <body>
 <h1>🧮 24点</h1>
@@ -204,5 +205,6 @@ renderKeys();setVersion(1);
 window.__G24={stats:function(){return{cards:cards.slice(),target:target,score:score,version:version}},solve:function(){return findExpr(cards,target)},hasSolution:hasSolution};
 })();
 </script>
+<script src="help-module.js"></script>
 </body>
 </html>
