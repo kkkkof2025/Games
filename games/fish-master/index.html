@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
+<title>射鱼达人</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#071a2c;color:#e8f4ff;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:18px;margin:4px 0 6px}.sub{color:#7dd3fc;font-size:12px;margin-bottom:6px;text-align:center}
+.hud{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:13px;margin-bottom:6px;color:#93c5fd}
+.hud b{color:#fbbf24}.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+button{min-height:44px;padding:8px 16px;border:1px solid #38bdf8;background:transparent;color:#38bdf8;border-radius:8px;cursor:pointer;touch-action:manipulation}
+button.primary{background:#fbbf24;color:#3b2500;font-weight:700;border-color:#fbbf24}
+canvas{background:linear-gradient(#0a2a44,#062033);border:1px solid #1e4a6b;border-radius:10px;width:100%;max-width:480px;aspect-ratio:4/3;touch-action:none;cursor:crosshair}
+.msg{min-height:22px;text-align:center;color:#bae6fd;font-size:13px}
+#fmHelp{position:fixed;right:10px;top:10px;z-index:10000;width:36px;height:36px;border-radius:50%;border:2px solid #fbbf24;background:rgba(7,26,44,.92);color:#fbbf24;font:bold 18px/1 system-ui;cursor:pointer}
+#fmHelpPanel{position:fixed;inset:0;z-index:10001;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.72);padding:16px}
+#fmHelpPanel.show{display:flex}#fmHelpCard{width:calc(100vw - 32px);max-width:460px;max-height:86vh;overflow:auto;background:#0f172a;border:1px solid #334155;border-radius:14px;padding:18px 20px;color:#e8eefc}
+#fmHelpCard h2{margin:0 0 8px;font-size:18px;color:#fbbf24}#fmHelpCard .row{margin:10px 0}#fmHelpCard .row b{display:block;color:#38bdf8;font-size:13px}
+#fmHelpCard .close{margin-top:14px;width:100%;background:#fbbf24;color:#000;font-weight:700}
+</style></head><body>
+<h1>🎣 射鱼达人</h1><p class="sub">点击画面定方向射爪，限时内抓够目标分过关</p>
+<div class="hud"><span>关卡 <b id="lv">1</b></span><span>得分 <b id="score">0</b>/<b id="target">0</b></span><span>时间 <b id="time">60</b>s</span><span>爪 <b id="claws">4</b></span><span>最高 <b id="best">0</b></span></div>
+<div class="bar"><button class="primary" id="start">开始游戏</button><button id="again" hidden>再来一局</button></div>
+<canvas id="cv" width="480" height="360"></canvas>
+<p class="msg" id="msg">点击开始游戏</p>
+<div class="bar"><button id="shop">强化（积分）</button><button id="rankBtn">本地排行榜</button></div>
+<p class="msg" id="bankLine">积分：<b id="bank">0</b></p>
+<button id="fmHelp" title="玩法说明">?</button>
+<div id="fmHelpPanel"><div id="fmHelpCard">
+<h2>射鱼达人 · 玩法</h2>
+<div class="row"><b>怎么操作</b><div>电脑鼠标点击画面射爪；手机触摸画面任意位置射爪。爪子沿点击方向伸出，命中目标后收回。</div></div>
+<div class="row"><b>怎么获胜</b><div>限时 60 秒内达到本关目标分即过关。抓鱼/贝壳得分，石头不得分，地雷扣 1 条命，宝箱给额外奖励。爪子用完会随时间恢复。</div></div>
+<div class="row"><b>小提示</b><div>优先抓金色大鱼；用积分在强化里提升爪子数量与得分倍率；每过一关目标分提高，纪录会自动保存到本地排行榜。</div></div>
+<button class="close" id="fmClose">知道了</button>
+</div></div>
+<script>
+var KEY='best-fish-master',BANK='bank-fish-master',UP='up-fish-master';
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'),x=cv.getContext('2d'),W=480,H=360,msg=$('msg');
+var PIVOT={x:240,y:34},MAXLEN=340,HOOK_SPEED=430,RETURN_SPEED=560;
+var state='idle',level=1,score=0,target=0,timeLeft=60,claws=4,maxClaws=4,regen=0,bank=0,ups={count:0,mult:0};
+var objects=[],hooks=[],spawnT=0,last=0,raf=0,best=0;
+try{best=Number(localStorage.getItem(KEY)||0)||0}catch(e){}
+try{bank=Number(localStorage.getItem(BANK)||0)||0}catch(e){}
+try{var u=JSON.parse(localStorage.getItem(UP)||'{}');ups.count=Number(u.count)||0;ups.mult=Number(u.mult)||0}catch(e){}
+function save(){try{localStorage.setItem(KEY,String(best));localStorage.setItem(BANK,String(bank));localStorage.setItem(UP,JSON.stringify(ups))}catch(e){}}
+function targetFor(lv){return 600+(lv-1)*260}
+function hud(){$('lv').textContent=level;$('score').textContent=score;$('target').textContent=target;$('time').textContent=timeLeft;$('claws').textContent=claws;$('best').textContent=best;$('bank').textContent=bank}
+function startLevel(){score=0;timeLeft=60;target=targetFor(level);maxClaws=4+ups.count;claws=maxClaws;regen=0;objects=[];hooks=[];spawnT=0;state='playing';msg.textContent='第 '+level+' 关 · 抓够 '+target+' 分';$('again').hidden=true;hud()}
+function spawn(){
+  var r=Math.random(),t,n,v;
+  if(r<0.52){t='fish';n=Math.random()<0.25?'gold':'fish';v=n==='gold'?90:35}
+  else if(r<0.72){t='shell';v=20}
+  else if(r<0.86){t='rock';v=0}
+  else if(r<0.95){t='mine';v=0}
+  else{t='chest';v=60}
+  var rad=t==='rock'?17:t==='mine'?14:t==='chest'?15:13;
+  objects.push({x:W+rad,y:60+Math.random()*(H-90),r:rad,t:t,n:n,v:v,swim:Math.random()*6.28});
+}
+function fire(px,py){
+  if(state!=='playing'||claws<=0)return;
+  var dx=px-PIVOT.x,dy=py-PIVOT.y,len=Math.hypot(dx,dy);if(len<10)return;
+  claws--;hooks.push({x:PIVOT.x,y:PIVOT.y,vx:dx/len*HOOK_SPEED,vy:dy/len*HOOK_SPEED,back:false,obj:null});hud();
+}
+function loop(ts){
+  raf=requestAnimationFrame(loop);
+  var dt=Math.min(0.05,(ts-last)/1000||0);last=ts;
+  if(state==='playing'){
+    timeLeft-=dt;if(timeLeft<=0){timeLeft=0;end(false)}
+    spawnT-=dt;if(spawnT<=0){spawn();spawnT=Math.max(0.28,0.72-level*0.03)}
+    if(claws<maxClaws){regen+=dt;if(regen>=3){regen=0;claws++;hud()}}
+    objects.forEach(function(o){o.x-=(38+level*4)*dt;o.swim+=dt*2;o.y+=Math.sin(o.swim)*0.35});
+    objects=objects.filter(function(o){return o.x>-o.r-6});
+    hooks.forEach(function(h){
+      if(!h.back){h.x+=h.vx*dt;h.y+=h.vy*dt;
+        if(Math.hypot(h.x-PIVOT.x,h.y-PIVOT.y)>MAXLEN){h.back=true;return}
+        for(var i=0;i<objects.length;i++){var o=objects[i];if(Math.hypot(h.x-o.x,h.y-o.y)<o.r+8){h.obj=o;h.back=true;objects.splice(i,1);break}}
+      }else{h.x+=(PIVOT.x-h.x)*Math.min(1,RETURN_SPEED*dt/Math.max(1,Math.hypot(PIVOT.x-h.x,PIVOT.y-h.y)));h.y+=(PIVOT.y-h.y)*Math.min(1,RETURN_SPEED*dt/Math.max(1,Math.hypot(PIVOT.x-h.x,PIVOT.y-h.y)));
+        if(Math.hypot(h.x-PIVOT.x,h.y-PIVOT.y)<10){
+          var o2=h.obj;h.dead=true;
+          if(o2){if(o2.t==='mine'){msg.textContent='💥 踩到地雷！';bank=Math.max(0,bank-20)}
+            else if(o2.t==='chest'){bank+=100;score+=o2.v;msg.textContent='🎁 宝箱 +100 积分'}
+            else if(o2.t==='rock'){msg.textContent='石头没有分数'}
+            else{var gain=Math.round(o2.v*(1+ups.mult*0.2));score+=gain;bank+=Math.round(gain/4);msg.textContent='+' + gain + ' 分'}}
+          if(score>best){best=score}
+          if(score>=target){end(true)}else hud();save();
+        }}
+    });
+    hooks=hooks.filter(function(h){return !h.dead});
+  }
+  draw();
+}
+function draw(){
+  x.clearRect(0,0,W,H);
+  var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0d3b5c');g.addColorStop(1,'#062033');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#0e7490';x.fillRect(0,0,W,8);
+  objects.forEach(function(o){
+    x.save();x.translate(o.x,o.y);
+    if(o.t==='fish'||o.n==='gold'){x.fillStyle=o.n==='gold'?'#fbbf24':'#38bdf8';x.beginPath();x.ellipse(0,0,o.r,o.r*0.62,0,0,6.28);x.fill();x.beginPath();x.moveTo(-o.r,0);x.lineTo(-o.r-9,-7);x.lineTo(-o.r-9,7);x.fill()}
+    else if(o.t==='shell'){x.fillStyle='#fda4af';x.beginPath();x.arc(0,0,o.r,3.14,6.28);x.fill()}
+    else if(o.t==='rock'){x.fillStyle='#94a3b8';x.beginPath();x.arc(0,0,o.r,0,6.28);x.fill()}
+    else if(o.t==='mine'){x.fillStyle='#ef4444';x.beginPath();x.arc(0,0,o.r,0,6.28);x.fill();x.strokeStyle='#7f1d1d';x.lineWidth=2;for(var a=0;a<6;a++){x.beginPath();x.moveTo(Math.cos(a)*o.r,Math.sin(a)*o.r);x.lineTo(Math.cos(a)*(o.r+7),Math.sin(a)*(o.r+7));x.stroke()}}
+    else if(o.t==='chest'){x.fillStyle='#f59e0b';x.fillRect(-o.r,-o.r*0.7,o.r*2,o.r*1.4);x.fillStyle='#78350f';x.fillRect(-o.r,-2,o.r*2,4)}
+    x.restore();
+  });
+  x.fillStyle='#1e40af';x.fillRect(PIVOT.x-26,10,52,22);x.fillStyle='#fbbf24';x.fillRect(PIVOT.x-4,4,8,12);
+  hooks.forEach(function(h){x.strokeStyle='#e2e8f0';x.lineWidth=2;x.beginPath();x.moveTo(PIVOT.x,PIVOT.y);x.lineTo(h.x,h.y);x.stroke();x.fillStyle='#94a3b8';x.beginPath();x.arc(h.x,h.y,6,0,6.28);x.fill()});
+  x.fillStyle='#bae6fd';x.font='12px sans-serif';x.textAlign='left';x.fillText('关卡 '+level+' · 得分 '+score+'/'+target+' · '+Math.ceil(timeLeft)+'s',8,H-8);
+}
+function end(win){
+  state=win?'clear':'fail';
+  if(score>best){best=score;msg.textContent='🏆 新纪录！'+score+' 分';}else msg.textContent=win?'✅ 过关 '+score+' 分':'⏰ 时间到 '+score+' 分';
+  if(win){level++;bank+=50}
+  save();
+  $('again').hidden=false;hud();
+}
+function shop(){
+  var c1=100+ups.count*80,c2=150+ups.mult*120;
+  var s='强化（当前积分 '+bank+'）\n1) 爪子数量 +1（'+c1+' 积分）\n2) 得分倍率 +20%（'+c2+' 积分）\n请输入 1 或 2，取消请留空：';
+  var pick=window.prompt(s,'');
+  if(pick==='1'&&bank>=c1){bank-=c1;ups.count++;msg.textContent='爪子数量已提升'}
+  else if(pick==='2'&&bank>=c2){bank-=c2;ups.mult++;msg.textContent='得分倍率已提升'}
+  else if(pick)msg.textContent='积分不足或输入无效';
+  save();hud();
+}
+function rank(){
+  var rows=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^best-/.test(k))rows.push([k.replace(/^best-/,''),Number(localStorage.getItem(k))||0])}
+  rows.sort(function(a,b){return b[1]-a[1]});
+  var s='本地排行榜（你的设备）\n';rows.slice(0,10).forEach(function(r,i){s+=(i+1)+'. '+r[0]+' — '+r[1]+'\n'});
+  if(!rows.length)s+='暂无纪录，快去玩游戏吧';
+  window.alert(s);
+}
+function click(e){if(state!=='playing')return;var r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;fire(px,py)}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();click(e)});
+$('start').addEventListener('click',startLevel);$('again').addEventListener('click',function(){if(state==='clear')startLevel();else{level=1;startLevel()}});
+$('shop').addEventListener('click',shop);$('rankBtn').addEventListener('click',rank);
+$('fmHelp').addEventListener('click',function(){$('fmHelpPanel').classList.add('show')});
+$('fmClose').addEventListener('click',function(){$('fmHelpPanel').classList.remove('show')});
+$('fmHelpPanel').addEventListener('click',function(e){if(e.target===this)this.classList.remove('show')});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')$('fmHelpPanel').classList.remove('show')});
+window.__GUIDE={cat:'射击',op:'电脑鼠标点击画面射爪；手机触摸画面任意位置射爪。',goal:'限时 60 秒内达到本关目标分过关，每关目标分提高。',tip:'优先抓金色大鱼和宝箱；地雷别碰；积分可强化爪子数量与得分倍率。'};
+hud();requestAnimationFrame(loop);
+</script></body></html>

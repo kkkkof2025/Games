@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="auto">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本地排行榜 · 王坤的游戏集合</title>
+<link rel="stylesheet" href="css/style.css">
+<script>
+var _hmt=_hmt||[];(function(){var hm=document.createElement("script");hm.src="https://hm.baidu.com/hm.js?ad6f5b95dfba749ff3e50f2e697a7e89";var s=document.getElementsByTagName("script")[0];s.parentNode.insertBefore(hm,s)})();
+</script>
+<style>
+.lb-wrap{max-width:860px;margin:0 auto;padding:20px 12px}
+.lb-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.lb-head h1{font-size:22px;margin:0}
+.lb-note{font-size:12px;color:var(--sub,#64748b);margin:6px 0 16px;line-height:1.7}
+.lb-table{width:100%;border-collapse:collapse;font-size:14px}
+.lb-table th,.lb-table td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line,#e2e8f0)}
+.lb-table th{font-size:12px;color:var(--sub,#64748b);font-weight:600}
+.lb-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:#4f46e5}
+.lb-rank{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:50%;background:#eef2ff;color:#4f46e5;font-weight:700;font-size:12px}
+.lb-rank.top1{background:#fef3c7;color:#b45309}.lb-rank.top2{background:#e2e8f0;color:#475569}.lb-rank.top3{background:#ffedd5;color:#c2410c}
+.lb-empty{padding:40px 10px;text-align:center;color:var(--sub,#64748b)}
+.lb-actions{display:flex;gap:8px;flex-wrap:wrap}
+.lb-actions a,.lb-actions button{padding:8px 14px;border:1px solid var(--line,#cbd5e1);background:transparent;border-radius:8px;color:inherit;cursor:pointer;font-size:13px;text-decoration:none;min-height:40px}
+.lb-bar{height:6px;border-radius:3px;background:#eef2ff;overflow:hidden;margin-top:4px}
+.lb-bar i{display:block;height:100%;background:#4f46e5}
+.lb-me{font-size:12px;color:#059669}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="brand"><div class="title"><h1>🏆 本地排行榜</h1><p class="subtitle">按你在各款游戏中的最佳成绩排名</p></div></div></header>
+<main class="container lb-wrap">
+  <div class="lb-head">
+    <div><strong id="summary">—</strong></div>
+    <div class="lb-actions">
+      <a href="index.html">← 返回游戏集合</a>
+      <button id="clearBtn">清空我的纪录</button>
+    </div>
+  </div>
+  <p class="lb-note">与 SomeCats 游戏的纪录机制一致：成绩保存在你自己设备的浏览器里（localStorage），产生新纪录时即时写盘。本页聚合全部带最佳成绩键的游戏，按分数从高到低排列。换设备或清理浏览器数据后纪录不会保留。</p>
+  <table class="lb-table">
+    <thead><tr><th>排名</th><th>游戏</th><th>分类</th><th style="width:32%">相对水平</th><th style="text-align:right">最佳成绩</th></tr></thead>
+    <tbody id="lbBody"></tbody>
+  </table>
+  <p class="lb-empty" id="lbEmpty" hidden>还没有任何纪录。去玩几款游戏，再回来看排名。</p>
+</main>
+<script src="js/games.js"></script>
+<script>
+(function(){
+  var body=document.getElementById('lbBody'),empty=document.getElementById('lbEmpty'),summary=document.getElementById('summary');
+  var rows=[];
+  (window.GAMES||[]).forEach(function(g){
+    if(!g.bestKey)return;
+    var v=Number(localStorage.getItem(g.bestKey)||0);
+    if(v>0)rows.push({g:g,v:v});
+  });
+  rows.sort(function(a,b){return b.v-a.v});
+  var total=rows.reduce(function(s,r){return s+r.v},0);
+  summary.textContent='已记录 '+rows.length+' 款游戏 · 累计 '+total+' 分';
+  var max=rows.length?rows[0].v:1;
+  rows.forEach(function(r,i){
+    var tr=document.createElement('tr');
+    var cls=i===0?'top1':i===1?'top2':i===2?'top3':'';
+    var pct=Math.max(3,Math.round(r.v/max*100));
+    tr.innerHTML='<td><span class="lb-rank '+cls+'">'+(i+1)+'</span></td>'+
+      '<td>'+esc(r.g.name)+(r.g.id==='fish-master'?' <span class="lb-me">● 本地纪录</span>':'')+'</td>'+
+      '<td>'+esc((r.g.cat||[]).join(' / '))+'</td>'+
+      '<td><div class="lb-bar"><i style="width:'+pct+'%"></i></div></td>'+
+      '<td class="num">'+r.v+'</td>';
+    body.appendChild(tr);
+  });
+  empty.hidden=rows.length>0;
+  document.getElementById('clearBtn').addEventListener('click',function(){
+    if(!window.confirm('确定清空本设备上所有游戏的最佳成绩吗？此操作不可撤销。'))return;
+    (window.GAMES||[]).forEach(function(g){if(g.bestKey)localStorage.removeItem(g.bestKey)});
+    location.reload();
+  });
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+})();
+</script>
+</body></html>

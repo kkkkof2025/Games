@@ -2,6 +2,18 @@
 // 简单的游戏清单。新增游戏：在此添加一个对象即可。
 window.GAMES = [
   {
+    id: 'fish-master',
+    name: '射鱼达人',
+    desc: '点击定方向射爪捕鱼，限时目标分，积分强化，本地纪录与排行榜。',
+    cat: ['classic','action','casual','puzzle'],
+    tags: ['射鱼','积分','排行榜','纯前端'],
+    src: 'games/fish-master/index.html',
+    cover: { emoji: '🎣', bg: '#DBEAFE', fg: '#1D4ED8' },
+    featured: true, rank: 5,
+    addedAt: '2026-12-17',
+    bestKey: 'best-fish-master'
+  },
+  {
     id: '2048',
     name: '2048',
     desc: '合并数字，冲击 2048！支持键盘与滑动手势。',
