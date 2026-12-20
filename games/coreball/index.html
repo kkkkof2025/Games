@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
+<title>见缝插针</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#141414;color:#f5f5f5;font:14px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{font-size:18px;margin:4px 0 6px}.sub{color:#bbb;font-size:12px;margin-bottom:6px;text-align:center}
+.hud{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:13px;margin-bottom:6px;color:#bbb}
+.hud b{color:#ffd166}.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+button{min-height:44px;padding:8px 16px;border:1px solid #ffd166;background:transparent;color:#ffd166;border-radius:8px;cursor:pointer;touch-action:manipulation}
+button.primary{background:#ffd166;color:#3b2e00;font-weight:700}
+canvas{background:radial-gradient(circle at 50% 42%,#2b2b2b,#111);border:1px solid #333;border-radius:10px;width:100%;max-width:420px;aspect-ratio:3/4;touch-action:none;cursor:pointer}
+.msg{min-height:22px;text-align:center;color:#ddd;font-size:13px}
+#fmHelp{position:fixed;right:10px;top:10px;z-index:10000;width:36px;height:36px;border-radius:50%;border:2px solid #ffd166;background:rgba(20,20,20,.92);color:#ffd166;font:bold 18px/1 system-ui;cursor:pointer}
+#fmHelpPanel{position:fixed;inset:0;z-index:10001;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px}
+#fmHelpPanel.show{display:flex}#fmHelpCard{width:calc(100vw - 32px);max-width:460px;max-height:86vh;overflow:auto;background:#1c1c1c;border:1px solid #444;border-radius:14px;padding:18px 20px;color:#f5f5f5}
+#fmHelpCard h2{margin:0 0 8px;font-size:18px;color:#ffd166}#fmHelpCard .row{margin:10px 0}#fmHelpCard .row b{display:block;color:#7dd3fc;font-size:13px}
+#fmHelpCard .close{margin-top:14px;width:100%;background:#ffd166;color:#000;font-weight:700}
+</style></head><body>
+<h1>🎯 见缝插针</h1><p class="sub">点击画面发射针，插进旋转核心的缝隙，别撞到已有的针 · 共 216 关</p>
+<div class="hud"><span>关卡 <b id="lv">1</b>/216</span><span>进度 <b id="prog">0</b>/<b id="need">0</b></span><span>得分 <b id="score">0</b></span><span>最高 <b id="best">0</b></span></div>
+<div class="bar"><button class="primary" id="start">开始游戏</button><button id="again" hidden>再来一局</button></div>
+<canvas id="cv" width="360" height="480"></canvas>
+<p class="msg" id="msg">点击开始游戏</p>
+<button id="fmHelp" title="玩法说明">?</button>
+<div id="fmHelpPanel"><div id="fmHelpCard">
+<h2>见缝插针 · 玩法</h2>
+<div class="row"><b>怎么操作</b><div>电脑鼠标点击画面发射一根针；手机触摸画面任意位置发射。针从底部射向旋转的核心。</div></div>
+<div class="row"><b>怎么获胜</b><div>把本关要求数量的针全部插进核心即过关。新针若碰到已有针则失败。核心旋转速度随关卡提升，后期会反向旋转。</div></div>
+<div class="row"><b>小提示</b><div>看准缝隙再点，别急着连发；针越密，缝隙越窄。每过一关得分增加，最高分自动保存在本机。</div></div>
+<button class="close" id="fmClose">知道了</button>
+</div></div>
+<script>
+var KEY='best-coreball',MAXL=216;
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'),x=cv.getContext('2d'),W=360,H=480,msg=$('msg');
+var CX=W/2,CY=190,R=44,PIN_LEN=52;
+var state='idle',level=1,score=0,best=0,need=0,rot=0,speed=0,dir=1;
+var pins=[],flying=[],last=0,raf=0,flash=0;
+try{best=Number(localStorage.getItem(KEY)||0)||0}catch(e){}
+function save(){try{localStorage.setItem(KEY,String(best))}catch(e){}}
+function levelCfg(lv){return {need:Math.min(24,3+Math.floor((lv-1)/4)),speed:0.7+Math.min(2.6,(lv-1)*0.014),dir:(lv%9===0||lv%13===0)?-1:1}}
+function hud(){$('lv').textContent=level;$('prog').textContent=pins.length;$('need').textContent=need;$('score').textContent=score;$('best').textContent=best}
+function startLevel(){var c=levelCfg(level);need=c.need;speed=c.speed;dir=c.dir;pins=[];flying=[];rot=0;flash=0;state='playing';msg.textContent='第 '+level+' 关 · 插入 '+need+' 根针';$('again').hidden=true;hud()}
+function shoot(){
+  if(state!=='playing')return;
+  flying.push({y:H-16,sp:560});
+}
+function angDiff(a,b){var d=Math.abs(a-b)%(Math.PI*2);return Math.min(d,Math.PI*2-d)}
+function loop(ts){
+  raf=requestAnimationFrame(loop);
+  var dt=Math.min(0.04,(ts-last)/1000||0);last=ts;
+  if(state==='playing'){
+    rot+=speed*dir*dt;
+    flying.forEach(function(f){
+      f.y-=f.sp*dt;
+      if(f.y<=CY+R){
+        // 针尖到达核心下缘：计算相对核心角度（屏幕下方 = π/2）
+        var a=(Math.PI/2-rot)%(Math.PI*2);if(a<0)a+=Math.PI*2;
+        var hit=false;
+        for(var i=0;i<pins.length;i++){if(angDiff(a,pins[i])<0.19){hit=true;break}}
+        f.dead=true;
+        if(hit){state='fail';flash=1;msg.textContent='💥 撞针了！本关失败';$('again').hidden=false;if(score>best){best=score;save()}}
+        else{pins.push(a);if(pins.length>=need){state='clear';score+=100+level*5;if(score>best){best=score;save()}msg.textContent='✅ 过关！+'+(100+level*5)+' 分';if(level<MAXL)level++;$('again').hidden=false}hud()}
+      }
+    });
+    flying=flying.filter(function(f){return !f.dead});
+  }
+  if(flash>0)flash=Math.max(0,flash-dt*2);
+  draw();
+}
+function draw(){
+  x.clearRect(0,0,W,H);
+  // 核心
+  x.save();x.translate(CX,CY);x.rotate(rot);
+  x.fillStyle=flash>0?'#ef4444':'#e5e5e5';x.beginPath();x.arc(0,0,R,0,Math.PI*2);x.fill();
+  x.fillStyle='#999';for(var i=0;i<4;i++){var a=i*Math.PI/2;x.beginPath();x.arc(Math.cos(a)*R*0.62,Math.sin(a)*R*0.62,4,0,Math.PI*2);x.fill()}
+  // 已插入的针（随核心旋转）
+  pins.forEach(function(a){
+    x.save();x.rotate(a);x.strokeStyle='#333';x.lineWidth=3;x.beginPath();x.moveTo(0,R);x.lineTo(0,R+PIN_LEN);x.stroke();
+    x.fillStyle='#ffd166';x.beginPath();x.arc(0,R+PIN_LEN,4,0,Math.PI*2);x.fill();x.restore();
+  });
+  x.restore();
+  // 飞行中的针
+  flying.forEach(function(f){x.strokeStyle='#333';x.lineWidth=3;x.beginPath();x.moveTo(CX,f.y);x.lineTo(CX,f.y+18);x.stroke();x.fillStyle='#ffd166';x.beginPath();x.arc(CX,f.y+18,4,0,Math.PI*2);x.fill()});
+  // 发射器
+  x.fillStyle='#555';x.fillRect(CX-22,H-12,44,10);
+  x.fillStyle='#ddd';x.font='12px sans-serif';x.textAlign='left';x.fillText('关卡 '+level+' · '+pins.length+'/'+need+' 针',8,H-24);
+}
+function click(e){if(state!=='playing')return;e.preventDefault();shoot()}
+cv.addEventListener('pointerdown',click);
+cv.addEventListener('mousedown',click);
+$('start').addEventListener('click',startLevel);
+$('again').addEventListener('click',function(){if(state==='clear')startLevel();else{level=1;score=0;startLevel()}});
+$('fmHelp').addEventListener('click',function(){$('fmHelpPanel').classList.add('show')});
+$('fmClose').addEventListener('click',function(){$('fmHelpPanel').classList.remove('show')});
+$('fmHelpPanel').addEventListener('click',function(e){if(e.target===this)this.classList.remove('show')});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')$('fmHelpPanel').classList.remove('show');else if(e.key===' '&&state==='playing'){e.preventDefault();shoot()}});
+window.__GUIDE={cat:'反应记忆',op:'电脑鼠标点击画面发射针（也可按空格）；手机触摸画面发射。针从底部射向旋转核心。',goal:'把本关要求数量的针全部插进核心即过关，新针碰到已有针则失败。共216关，难度递增。',tip:'看准缝隙再点，别连发；核心旋转会加快甚至反向。最高分保存在本机。'};
+hud();requestAnimationFrame(loop);
+</script></body></html>

@@ -2,6 +2,18 @@
 // 简单的游戏清单。新增游戏：在此添加一个对象即可。
 window.GAMES = [
   {
+    id: 'coreball',
+    name: '见缝插针',
+    desc: '点击发射针插进旋转核心的缝隙，216 关难度递增，别撞到已有的针。',
+    cat: ['classic','action','casual','puzzle'],
+    tags: ['见缝插针','反应','216关','纯前端'],
+    src: 'games/coreball/index.html',
+    cover: { emoji: '🎯', bg: '#FEF08A', fg: '#A16207' },
+    featured: true, rank: 5,
+    addedAt: '2026-12-18',
+    bestKey: 'best-coreball'
+  },
+  {
     id: 'fish-master',
     name: '射鱼达人',
     desc: '点击定方向射爪捕鱼，限时目标分，积分强化，本地纪录与排行榜。',
